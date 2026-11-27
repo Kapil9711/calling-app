@@ -552,24 +552,24 @@ export function DialerScreen({
           fontWeight: "600",
           marginTop: 2,
         },
-        // Soft Lavender Pill Call Button
+        // Pill Call Button
         callPillButton: {
           width: 195,
           height: 56,
           borderRadius: 28,
-          backgroundColor: isDark ? "#8B5CF6" : "#C4B5FD",
+          backgroundColor: colors.primary,
           alignItems: "center",
           justifyContent: "center",
           marginTop: 18,
           marginBottom: 16,
           ...SHADOWS.sm,
         },
-        // Vibrant Purple Circle (X) Close Button
+        // Circle (X) Close Button
         closeCircleButton: {
           width: 56,
           height: 56,
           borderRadius: 28,
-          backgroundColor: "#7C3AED",
+          backgroundColor: colors.primaryContainer,
           alignItems: "center",
           justifyContent: "center",
           ...SHADOWS.md,
@@ -585,7 +585,7 @@ export function DialerScreen({
           width: 58,
           height: 58,
           borderRadius: 29,
-          backgroundColor: "#7C3AED",
+          backgroundColor: colors.primary,
           alignItems: "center",
           justifyContent: "center",
           ...SHADOWS.md,
@@ -772,7 +772,7 @@ export function DialerScreen({
               pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
             ]}
           >
-            <Grid size={24} color="#FFFFFF" />
+            <Grid size={24} color={colors.onPrimary} />
           </Pressable>
         </View>
       ) : null}
@@ -845,7 +845,7 @@ export function DialerScreen({
               ))}
             </View>
 
-            {/* Soft Lavender Pill Call Button */}
+            {/* Pill Call Button */}
             <Pressable
               onPress={() => handleCallNumber()}
               disabled={!dialValue.trim()}
@@ -857,10 +857,10 @@ export function DialerScreen({
                 pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
               ]}
             >
-              <Phone size={26} color="#FFFFFF" fill="#FFFFFF" />
+              <Phone size={26} color={colors.onPrimary} fill={colors.onPrimary} />
             </Pressable>
 
-            {/* Vibrant Purple Circle (X) Close Button */}
+            {/* Circle (X) Close Button */}
             <Pressable
               onPress={() => setDialpadModalVisible(false)}
               accessibilityRole="button"
@@ -870,7 +870,7 @@ export function DialerScreen({
                 pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
               ]}
             >
-              <X size={24} color="#FFFFFF" strokeWidth={2.6} />
+              <X size={24} color={colors.onPrimaryContainer} strokeWidth={2.6} />
             </Pressable>
           </View>
         </View>

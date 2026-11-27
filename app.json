@@ -20,7 +20,7 @@
       "package": "com.leadcare.crm",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#6D28D9"
+        "backgroundColor": "#059669"
       },
       "permissions": [
         "android.permission.CALL_PHONE",

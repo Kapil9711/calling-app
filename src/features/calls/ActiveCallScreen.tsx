@@ -177,7 +177,7 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
         },
         eqBar: {
           width: 2.5,
-          backgroundColor: colors.activeCallPrimary,
+          backgroundColor: colors.primary,
           borderRadius: RADII.full,
         },
         centerSection: {
@@ -190,7 +190,7 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           height: 128,
           borderRadius: RADII.full,
           borderWidth: 1,
-          borderColor: 'rgba(164, 118, 255, 0.3)',
+          borderColor: 'rgba(255, 255, 255, 0.15)',
           alignItems: 'center',
           justifyContent: 'center',
         },
@@ -198,16 +198,16 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           width: 96,
           height: 96,
           borderRadius: RADII.full,
-          backgroundColor: colors.activeCallPrimaryContainer,
+          backgroundColor: colors.primaryContainer,
           borderWidth: 1.5,
-          borderColor: colors.activeCallPrimary,
+          borderColor: colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
           ...SHADOWS.md,
         },
         avatarText: {
           ...typo.displayLgMobile,
-          color: colors.activeCallOnPrimaryContainer,
+          color: colors.onPrimaryContainer,
           fontWeight: '700',
         },
         callerName: {
@@ -531,10 +531,10 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
                         styles.controlCircle,
                         {
                           backgroundColor: active
-                            ? colors.activeCallPrimaryContainer
+                            ? colors.primaryContainer
                             : 'rgba(55, 65, 81, 0.75)',
                           borderColor: active
-                            ? colors.activeCallPrimary
+                            ? colors.primary
                             : 'rgba(255, 255, 255, 0.12)',
                         },
                       ]}
@@ -543,7 +543,7 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
                         size={22}
                         color={
                           active
-                            ? colors.activeCallOnPrimaryContainer
+                            ? colors.onPrimaryContainer
                             : colors.activeCallText
                         }
                       />

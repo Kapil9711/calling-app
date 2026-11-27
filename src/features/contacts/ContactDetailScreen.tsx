@@ -189,7 +189,7 @@ export function ContactDetailScreen({
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
           borderWidth: 1,
-          borderColor: isDark ? 'rgba(164, 118, 255, 0.3)' : 'rgba(124, 58, 237, 0.3)',
+          borderColor: colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
           ...SHADOWS.sm,

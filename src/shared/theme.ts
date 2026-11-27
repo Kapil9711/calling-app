@@ -64,7 +64,14 @@ function buildVeloThemePair(
   const [lightDef, darkDef] = createThemePair({
     name,
     fontFamily: 'InstrumentSans_400Regular',
-    shared: SHARED_SEMANTIC_COLORS,
+    shared: {
+      ...SHARED_SEMANTIC_COLORS,
+      activeCallPrimary: light.primary,
+      activeCallPrimaryContainer: light.primaryContainer,
+      activeCallOnPrimaryContainer: light.onPrimaryContainer,
+      activeCallSecondary: light.secondary,
+      activeCallOnSecondary: light.onSecondary,
+    },
     light: {
       primary: light.primary,
       onPrimary: light.onPrimary,

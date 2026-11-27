@@ -256,7 +256,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider
           themes={leadcareThemes}
-          initialTheme="leadcare"
+          initialTheme="emerald-mint"
           colorScheme="light"
           onThemeChange={(name) => {
             void saveThemePreference('theme_name', name);

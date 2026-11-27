@@ -145,7 +145,7 @@ export function DashboardScreen({
     if (total === 0) return [];
     const C = 87.964;
     const items = [
-      { key: 'interested', count: metrics.outcomes.interested, color: '#7C3AED' },
+      { key: 'interested', count: metrics.outcomes.interested, color: colors.primary },
       { key: 'followUp', count: metrics.outcomes.followUp, color: '#F59E0B' },
       { key: 'sale', count: metrics.outcomes.sale, color: '#059669' },
       { key: 'noAnswer', count: metrics.outcomes.noAnswer, color: '#6B7280' },
@@ -207,7 +207,7 @@ export function DashboardScreen({
         },
         heroPipelineLabel: {
           ...typo.labelSm,
-          color: isDark ? colors.primary : '#5A00C6',
+          color: colors.primary,
           textTransform: 'uppercase',
           letterSpacing: 0.8,
           fontWeight: '700',
@@ -256,11 +256,11 @@ export function DashboardScreen({
         },
         bentoColHighlight: {
           flex: 1,
-          backgroundColor: isDark ? 'rgba(63, 0, 142, 0.35)' : 'rgba(243, 232, 255, 0.75)',
+          backgroundColor: colors.primaryContainer,
           borderRadius: 12,
           padding: gutters.md,
           borderWidth: 1,
-          borderColor: isDark ? 'rgba(164, 118, 255, 0.3)' : 'rgba(124, 58, 237, 0.25)',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : colors.outlineVariant,
           gap: 2,
         },
         bentoLabel: {
@@ -269,7 +269,7 @@ export function DashboardScreen({
         },
         bentoLabelHighlight: {
           ...typo.labelSm,
-          color: isDark ? colors.primary : '#5A00C6',
+          color: colors.onPrimaryContainer,
           fontWeight: '600',
         },
         bentoValue: {
@@ -280,7 +280,7 @@ export function DashboardScreen({
         },
         bentoValueHighlight: {
           ...typo.titleLg,
-          color: isDark ? colors.primary : '#5A00C6',
+          color: colors.onPrimaryContainer,
           fontWeight: '700',
           fontVariant: ['tabular-nums'],
         },
@@ -777,7 +777,7 @@ export function DashboardScreen({
             <View style={styles.legendCol}>
               <View style={styles.legendRow}>
                 <View style={styles.legendDotText}>
-                  <View style={[styles.dot, { backgroundColor: '#7C3AED' }]} />
+                  <View style={[styles.dot, { backgroundColor: colors.primary }]} />
                   <Text style={styles.legendLabel}>Interested</Text>
                 </View>
                 <Text style={styles.legendCount}>{metrics.outcomes.interested}</Text>
