@@ -58,6 +58,7 @@ export type PermissionStatusMap = {
   RECORD_AUDIO: boolean;
   POST_NOTIFICATIONS: boolean;
   SYSTEM_ALERT_WINDOW: boolean;
+  IGNORE_BATTERY_OPTIMIZATIONS: boolean;
 };
 
 interface CallManagerNativeModule {
@@ -67,6 +68,8 @@ interface CallManagerNativeModule {
   openAppSettings(): void;
   canDrawOverlays(): boolean;
   requestOverlayPermission(): boolean;
+  isIgnoringBatteryOptimizations(): boolean;
+  requestIgnoreBatteryOptimizations(): boolean;
   bringAppToForeground(): boolean;
   pauseRecording(): boolean;
   resumeRecording(): boolean;
@@ -125,6 +128,7 @@ export const CallManager = {
         RECORD_AUDIO: true,
         POST_NOTIFICATIONS: true,
         SYSTEM_ALERT_WINDOW: true,
+        IGNORE_BATTERY_OPTIMIZATIONS: true,
       };
     }
     try {
@@ -138,6 +142,10 @@ export const CallManager = {
         POST_NOTIFICATIONS: Boolean(raw.POST_NOTIFICATIONS),
         SYSTEM_ALERT_WINDOW:
           raw.SYSTEM_ALERT_WINDOW !== undefined ? Boolean(raw.SYSTEM_ALERT_WINDOW) : true,
+        IGNORE_BATTERY_OPTIMIZATIONS:
+          raw.IGNORE_BATTERY_OPTIMIZATIONS !== undefined
+            ? Boolean(raw.IGNORE_BATTERY_OPTIMIZATIONS)
+            : true,
       };
     } catch {
       return {
@@ -148,6 +156,7 @@ export const CallManager = {
         RECORD_AUDIO: true,
         POST_NOTIFICATIONS: true,
         SYSTEM_ALERT_WINDOW: true,
+        IGNORE_BATTERY_OPTIMIZATIONS: true,
       };
     }
   },
@@ -167,6 +176,29 @@ export const CallManager = {
     if (typeof NativeCallManager?.requestOverlayPermission === 'function') {
       try {
         return NativeCallManager.requestOverlayPermission();
+      } catch {
+        // Fallback to app settings
+      }
+    }
+    CallManager.openAppSettings();
+    return true;
+  },
+
+  isIgnoringBatteryOptimizations(): boolean {
+    if (typeof NativeCallManager?.isIgnoringBatteryOptimizations === 'function') {
+      try {
+        return Boolean(NativeCallManager.isIgnoringBatteryOptimizations());
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  },
+
+  requestIgnoreBatteryOptimizations(): boolean {
+    if (typeof NativeCallManager?.requestIgnoreBatteryOptimizations === 'function') {
+      try {
+        return Boolean(NativeCallManager.requestIgnoreBatteryOptimizations());
       } catch {
         // Fallback to app settings
       }

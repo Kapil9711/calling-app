@@ -10,6 +10,7 @@ interface PermissionsGuardModalProps {
   items: PermissionItemInfo[];
   onRequestPermissions: () => void;
   onRequestOverlayPermission?: () => void;
+  onRequestIgnoreBatteryOptimizations?: () => void;
   onOpenSettings: () => void;
   onDismiss: () => void;
 }
@@ -19,6 +20,7 @@ export function PermissionsGuardModal({
   items,
   onRequestPermissions,
   onRequestOverlayPermission,
+  onRequestIgnoreBatteryOptimizations,
   onOpenSettings,
   onDismiss,
 }: PermissionsGuardModalProps) {
@@ -32,6 +34,8 @@ export function PermissionsGuardModal({
   const missingCount = missingItems.length;
   const onlyOverlayMissing =
     missingItems.length === 1 && missingItems[0].key === 'SYSTEM_ALERT_WINDOW';
+  const onlyBatteryMissing =
+    missingItems.length === 1 && missingItems[0].key === 'IGNORE_BATTERY_OPTIMIZATIONS';
   const overlayItem = items.find((i) => i.key === 'SYSTEM_ALERT_WINDOW');
 
   const styles = useMemo(
@@ -197,7 +201,11 @@ export function PermissionsGuardModal({
                 key={item.key}
                 onPress={() => {
                   if (item.granted) return;
-                  if (item.key === 'SYSTEM_ALERT_WINDOW') {
+                  if (item.key === 'IGNORE_BATTERY_OPTIMIZATIONS') {
+                    onRequestIgnoreBatteryOptimizations
+                      ? onRequestIgnoreBatteryOptimizations()
+                      : onOpenSettings();
+                  } else if (item.key === 'SYSTEM_ALERT_WINDOW') {
                     onRequestOverlayPermission ? onRequestOverlayPermission() : onOpenSettings();
                   } else {
                     onRequestPermissions();
@@ -245,6 +253,10 @@ export function PermissionsGuardModal({
               onPress={() => {
                 if (onlyOverlayMissing) {
                   onRequestOverlayPermission ? onRequestOverlayPermission() : onOpenSettings();
+                } else if (onlyBatteryMissing) {
+                  onRequestIgnoreBatteryOptimizations
+                    ? onRequestIgnoreBatteryOptimizations()
+                    : onOpenSettings();
                 } else {
                   onRequestPermissions();
                 }
@@ -252,7 +264,11 @@ export function PermissionsGuardModal({
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
             >
               <Text style={styles.primaryText}>
-                {onlyOverlayMissing ? 'Enable Overlay (Truecaller style)' : 'Grant Permissions'}
+                {onlyOverlayMissing
+                  ? 'Enable Overlay (Truecaller style)'
+                  : onlyBatteryMissing
+                  ? 'Allow Always Run in Background'
+                  : 'Grant Permissions'}
               </Text>
             </Pressable>
 

@@ -39,6 +39,12 @@ class CallStateReceiver : BroadcastReceiver() {
 
       TelephonyManager.EXTRA_STATE_IDLE -> {
         // Call ended (cut) - query the call that just ended and bring LeadCare back
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val wakeLock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "leadcare:call_ended_wake")
+        try {
+          wakeLock?.acquire(5000L)
+        } catch (_: Exception) {}
+
         try {
           // Allow Android Telephony a moment (250ms) to commit the call to CallLog.Calls
           var latestCall = CallManagerModule.queryLatestDeviceCall(context, 180_000L)

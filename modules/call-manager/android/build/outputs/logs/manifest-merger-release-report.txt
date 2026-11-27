@@ -1,7 +1,7 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-29:12
-INJECTED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-29:12
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-32:12
+INJECTED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-32:12
 	package
 		INJECTED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml
 	xmlns:android
@@ -46,32 +46,44 @@ uses-permission#android.permission.SYSTEM_ALERT_WINDOW
 ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:11:3-76
 	android:name
 		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:11:20-73
+uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:12:3-93
+	android:name
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:12:20-90
+uses-permission#android.permission.WAKE_LOCK
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:13:3-66
+	android:name
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:13:20-63
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:14:3-79
+	android:name
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:14:20-76
 application
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:13:3-28:17
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:16:3-31:17
 service#expo.modules.callmanager.CallRecordingService
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:14:5-18:51
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:17:5-21:51
 	android:enabled
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:16:7-29
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:19:7-29
 	android:exported
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:17:7-31
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:20:7-31
 	android:foregroundServiceType
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:18:7-48
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:21:7-48
 	android:name
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:15:7-67
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:18:7-67
 receiver#expo.modules.callmanager.CallStateReceiver
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:20:5-27:16
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:23:5-30:16
 	android:enabled
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:22:7-29
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:25:7-29
 	android:exported
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:23:7-30
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:26:7-30
 	android:name
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:21:7-64
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:24:7-64
 intent-filter#action:name:android.intent.action.PHONE_STATE
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:24:7-26:23
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:27:7-29:23
 action#android.intent.action.PHONE_STATE
-ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:25:9-68
+ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:28:9-68
 	android:name
-		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:25:17-65
+		ADDED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml:28:17-65
 uses-sdk
 INJECTED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/AndroidManifest.xml

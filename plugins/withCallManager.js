@@ -11,6 +11,9 @@ const REQUIRED_PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE_PHONE_CALL',
   'android.permission.MANAGE_OWN_CALLS',
   'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+  'android.permission.WAKE_LOCK',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
 ];
 
 function ensurePermission(manifest, permissionName) {

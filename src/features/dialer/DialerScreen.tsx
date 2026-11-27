@@ -1,17 +1,26 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useResponsive, useTheme } from "react-native-fluid-styles";
 import {
-  ChevronDown,
-  ChevronUp,
   Delete,
+  Grid,
   Phone,
+  Search,
   UserPlus,
   Users,
+  X,
 } from "lucide-react-native";
 import { useCrmStore } from "../../shared/store/useCrmStore";
 import { Contact } from "../../shared/types";
@@ -39,7 +48,7 @@ interface SearchableContact {
 }
 
 const KEYPAD_KEYS: { digit: string; letters: string }[] = [
-  { digit: "1", letters: " " },
+  { digit: "1", letters: "" },
   { digit: "2", letters: "ABC" },
   { digit: "3", letters: "DEF" },
   { digit: "4", letters: "GHI" },
@@ -105,13 +114,15 @@ export function DialerScreen({
   const [debouncedDialValue, setDebouncedDialValue] = useState(
     prefillPhone || "",
   );
+  const [searchQuery, setSearchQuery] = useState("");
   const [addContactOpen, setAddContactOpen] = useState(false);
-  const [keypadExpanded, setKeypadExpanded] = useState(true);
+  const [dialpadModalVisible, setDialpadModalVisible] = useState(true);
 
   useEffect(() => {
     if (prefillPhone) {
       setDialValue(prefillPhone);
       setDebouncedDialValue(prefillPhone);
+      setDialpadModalVisible(true);
     }
   }, [prefillPhone]);
 
@@ -155,10 +166,11 @@ export function DialerScreen({
     );
   }, [indexedContacts]);
 
-  // Instantaneous O(log N) binary search filter using debounced input
+  // Instantaneous O(log N) binary search filter using debounced input or search query
   const filteredContacts = useMemo<Contact[]>(() => {
-    const rawDigits = normalizeDigits(debouncedDialValue);
-    const query = debouncedDialValue.trim().toLowerCase();
+    const rawFilter = searchQuery.trim() || debouncedDialValue.trim();
+    const rawDigits = normalizeDigits(rawFilter);
+    const query = rawFilter.toLowerCase();
 
     if (!rawDigits && !query) {
       return sortedByName.map((i) => i.contact);
@@ -333,9 +345,7 @@ export function DialerScreen({
         contactListContent: {
           paddingHorizontal: gutters.pageMargin,
           paddingTop: 4,
-          paddingBottom: keypadExpanded
-            ? 380 + insets.bottom
-            : 170 + insets.bottom,
+          paddingBottom: bottomTabClearance + 80,
           gap: 6,
         },
         contactCard: {
@@ -431,154 +441,155 @@ export function DialerScreen({
           color: colors.primary,
           fontWeight: "600",
         },
-        // Fixed Bottom Modal / Keypad Sheet (NOT covered by bottom tab bar)
-        bottomDialerModal: {
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
+        // Search Bar matching screenshot background
+        searchBarContainer: {
+          paddingHorizontal: gutters.pageMargin,
+          paddingTop: gutters.xs,
+          paddingBottom: gutters.sm,
+        },
+        searchBar: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: gutters.sm,
           backgroundColor: colors.surface,
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          borderTopWidth: 1,
-          borderColor: colors.outlineVariant,
-          paddingHorizontal: gutters.lg,
-          paddingTop: 8,
-          paddingBottom: sheetContentBottomPadding,
-          alignItems: "center",
-          ...SHADOWS.md,
-        },
-        handleRow: {
-          width: "100%",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: gutters.xs,
-          marginBottom: 4,
-        },
-        handleBar: {
-          width: 36,
-          height: 4,
           borderRadius: RADII.full,
-          backgroundColor: colors.outlineVariant,
-        },
-        toggleBtn: {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 4,
-          paddingHorizontal: 8,
-          paddingVertical: 2,
-          borderRadius: RADII.full,
-        },
-        toggleBtnText: {
-          ...typo.labelSm,
-          color: colors.onSurfaceVariant,
-          fontSize: 11,
-          fontWeight: "600",
-        },
-        // Number Display inside the Modal
-        modalNumberRow: {
-          width: "100%",
-          maxWidth: 320,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 44,
-          paddingHorizontal: 4,
-          marginBottom: 8,
-        },
-        modalNumberCol: {
-          flex: 1,
-          minWidth: 0,
-          justifyContent: "center",
-          alignItems: "center",
-        },
-        modalLineLabel: {
-          ...typo.labelSm,
-          color: colors.onSurfaceVariant,
-          fontSize: 10,
-          textTransform: "uppercase",
-          letterSpacing: 0.5,
-        },
-        modalDialText: {
-          ...typo.headlineMd,
-          fontFamily: "SourceCodePro_500Medium",
-          color: colors.onSurface,
-          fontVariant: ["tabular-nums"],
-          fontSize: 22,
-          fontWeight: "700",
-        },
-        modalPlaceholderText: {
-          ...typo.titleMd,
-          color: colors.onSurfaceVariant,
-        },
-        backspaceBtn: {
-          width: 40,
-          height: 40,
-          borderRadius: RADII.full,
-          backgroundColor: isDark ? "#374151" : "#F3F4F6",
           borderWidth: 1,
           borderColor: colors.outlineVariant,
+          paddingHorizontal: gutters.md,
+          minHeight: 46,
+        },
+        searchInput: {
+          flex: 1,
+          ...typo.bodyMd,
+          color: colors.onSurface,
+          paddingVertical: 0,
+        },
+        // Modal Sheet Styles matching the screenshot
+        modalOverlay: {
+          flex: 1,
+          backgroundColor: "rgba(0, 0, 0, 0.42)",
+          justifyContent: r.isTablet ? "center" : "flex-end",
+          alignItems: r.isTablet ? "center" : "stretch",
+        },
+        backdropDismiss: {
+          ...StyleSheet.absoluteFill,
+        },
+        modalSheet: {
+          backgroundColor: isDark ? colors.surface : "#FFFFFF",
+          width: r.isTablet ? Math.min(440, r.width - 48) : "100%",
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
+          borderBottomLeftRadius: r.isTablet ? 32 : 0,
+          borderBottomRightRadius: r.isTablet ? 32 : 0,
+          paddingTop: 12,
+          paddingBottom: Math.max(20, insets.bottom + 12),
+          paddingHorizontal: 24,
+          alignItems: "center",
+          ...SHADOWS.sheet,
+        },
+        handleBar: {
+          width: 44,
+          height: 4,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? colors.outlineVariant : "#E5E7EB",
+          marginBottom: 10,
+        },
+        theySeeText: {
+          fontSize: 14,
+          color: isDark ? colors.onSurfaceVariant : "#6B7280",
+          fontWeight: "400",
+          textAlign: "center",
+          marginBottom: 16,
+        },
+        dialDisplayRow: {
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          marginLeft: gutters.sm,
+          minHeight: 40,
+          paddingHorizontal: 12,
+          marginBottom: 4,
         },
-        // 3x4 Keypad Grid
+        dialDisplayText: {
+          fontSize: 28,
+          fontWeight: "700",
+          color: colors.onSurface,
+          fontVariant: ["tabular-nums"],
+          textAlign: "center",
+        },
+        backspaceBtn: {
+          width: 38,
+          height: 38,
+          borderRadius: RADII.full,
+          alignItems: "center",
+          justifyContent: "center",
+          marginLeft: 10,
+        },
+        // 3x4 Clean Borderless Keypad Grid
         keypadGrid: {
           width: "100%",
-          maxWidth: 320,
+          maxWidth: 330,
           flexDirection: "row",
           flexWrap: "wrap",
           justifyContent: "space-between",
-          rowGap: 8,
+          rowGap: 10,
         },
         dialKey: {
-          width: "30%",
-          height: 46,
-          borderRadius: 14,
-          backgroundColor: isDark ? "#374151" : "#F3F4F6",
-          borderWidth: 1,
-          borderColor: isDark ? "#4B5563" : "#E5E7EB",
+          width: "33.33%",
+          height: 64,
           alignItems: "center",
           justifyContent: "center",
         },
         keyDigit: {
-          ...typo.headlineMd,
+          fontSize: 32,
+          lineHeight: 36,
+          fontWeight: "400",
           color: colors.onSurface,
-          fontWeight: "700",
-          fontSize: 19,
-          lineHeight: 21,
           fontVariant: ["tabular-nums"],
         },
         keyLetters: {
-          ...typo.labelSm,
-          color: colors.onSurfaceVariant,
-          fontSize: 9,
-          letterSpacing: 1.2,
-          marginTop: 1,
+          fontSize: 10,
+          color: isDark ? colors.onSurfaceVariant : "#9CA3AF",
+          letterSpacing: 2,
+          fontWeight: "600",
+          marginTop: 2,
         },
-        // Call Button Action Row
-        actionRow: {
-          width: "100%",
-          maxWidth: 320,
-          marginTop: 10,
-        },
-        callButton: {
-          width: "100%",
-          minHeight: 48,
-          borderRadius: RADII.full,
-          backgroundColor: colors.primary,
-          flexDirection: "row",
+        // Soft Lavender Pill Call Button
+        callPillButton: {
+          width: 195,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: isDark ? "#8B5CF6" : "#C4B5FD",
           alignItems: "center",
           justifyContent: "center",
-          gap: gutters.sm,
+          marginTop: 18,
+          marginBottom: 16,
+          ...SHADOWS.sm,
+        },
+        // Vibrant Purple Circle (X) Close Button
+        closeCircleButton: {
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: "#7C3AED",
+          alignItems: "center",
+          justifyContent: "center",
           ...SHADOWS.md,
         },
-        callButtonText: {
-          ...typo.titleMd,
-          color: colors.onPrimary,
-          fontWeight: "700",
-          fontSize: 15,
+        // Floating Keypad FAB when Modal is closed
+        floatingFabWrapper: {
+          position: "absolute",
+          bottom: bottomTabClearance + 8,
+          alignSelf: "center",
+          zIndex: 35,
+        },
+        floatingFab: {
+          width: 58,
+          height: 58,
+          borderRadius: 29,
+          backgroundColor: "#7C3AED",
+          alignItems: "center",
+          justifyContent: "center",
+          ...SHADOWS.md,
         },
       }),
     [
@@ -587,8 +598,9 @@ export function DialerScreen({
       gutters,
       isDark,
       insets.bottom,
-      keypadExpanded,
-      sheetContentBottomPadding,
+      bottomTabClearance,
+      r.isTablet,
+      r.width,
     ],
   );
 
@@ -626,10 +638,30 @@ export function DialerScreen({
         }
       />
 
+      {/* Search Bar matching screenshot */}
+      <View style={styles.searchBarContainer}>
+        <View style={styles.searchBar}>
+          <Search size={18} color={colors.onSurfaceVariant} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              setDialValue(text);
+            }}
+            placeholder="Search name, number or message"
+            placeholderTextColor={colors.onSurfaceVariant}
+            style={styles.searchInput}
+            clearButtonMode="while-editing"
+          />
+        </View>
+      </View>
+
       {/* Contact List Section Title */}
       <View style={styles.listHeaderRow}>
         <Text style={styles.listHeaderTitle}>
-          {dialValue.trim() ? "Matching Contacts" : "All Contacts"}
+          {dialValue.trim() || searchQuery.trim()
+            ? "Matching Contacts"
+            : "All Contacts"}
         </Text>
         <Text style={styles.listHeaderCount}>
           {filteredContacts.length}{" "}
@@ -637,7 +669,7 @@ export function DialerScreen({
         </Text>
       </View>
 
-      {/* Scrollable List of Contacts (Above Fixed Bottom Modal) */}
+      {/* Scrollable List of Contacts */}
       <FlatList
         data={filteredContacts}
         keyExtractor={(item) => item.id}
@@ -648,13 +680,13 @@ export function DialerScreen({
         maxToRenderPerBatch={15}
         windowSize={5}
         ListEmptyComponent={
-          dialValue.trim() ? (
+          dialValue.trim() || searchQuery.trim() ? (
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyTitle}>
-                No saved contacts match &quot;{dialValue}&quot;
+                No saved contacts match &quot;{searchQuery || dialValue}&quot;
               </Text>
               <Text style={styles.emptySub}>
-                You can still call this number directly using the dialer below
+                You can still call this number directly using the dialpad modal
                 or save it as a new contact.
               </Text>
               <Pressable
@@ -672,8 +704,8 @@ export function DialerScreen({
               <Users size={32} color={colors.onSurfaceVariant} />
               <Text style={styles.emptyTitle}>No Contacts Yet</Text>
               <Text style={styles.emptySub}>
-                Add your contacts or type a phone number on the dialer keypad
-                below.
+                Add your contacts or tap the dialpad button below to dial a
+                number.
               </Text>
             </View>
           )
@@ -682,7 +714,7 @@ export function DialerScreen({
           <Pressable
             onPress={() => {
               setDialValue(item.phone);
-              handleCallNumber(item.phone, item);
+              setDialpadModalVisible(true);
             }}
             style={({ pressed }) => [
               styles.contactCard,
@@ -729,109 +761,121 @@ export function DialerScreen({
         )}
       />
 
-      {/* Fixed Bottom Modal / Keypad Sheet (Placed Above Bottom Tab Bar) */}
-      <View style={styles.bottomDialerModal}>
-        {/* Modal Handle & Collapse Toggle */}
-        <View style={styles.handleRow}>
-          <View style={{ width: 40 }} />
-          <View style={styles.handleBar} />
+      {/* Floating Keypad FAB when Modal is closed */}
+      {!dialpadModalVisible ? (
+        <View style={styles.floatingFabWrapper} pointerEvents="box-none">
           <Pressable
-            onPress={() => setKeypadExpanded((prev) => !prev)}
-            hitSlop={8}
-            style={styles.toggleBtn}
+            onPress={() => setDialpadModalVisible(true)}
             accessibilityRole="button"
-            accessibilityLabel={
-              keypadExpanded ? "Collapse keypad" : "Expand keypad"
-            }
-          >
-            <Text style={styles.toggleBtnText}>
-              {keypadExpanded ? "Hide" : "Show"}
-            </Text>
-            {keypadExpanded ? (
-              <ChevronDown size={14} color={colors.onSurfaceVariant} />
-            ) : (
-              <ChevronUp size={14} color={colors.onSurfaceVariant} />
-            )}
-          </Pressable>
-        </View>
-
-        {/* Number Display Row inside the Modal */}
-        <View style={styles.modalNumberRow}>
-          <View style={styles.modalNumberCol}>
-            {dialValue.trim() ? (
-              <Text style={styles.modalDialText} numberOfLines={1}>
-                {dialValue}
-              </Text>
-            ) : (
-              <Text style={styles.modalPlaceholderText} numberOfLines={1}>
-                Dial a number...
-              </Text>
-            )}
-          </View>
-
-          {dialValue.length > 0 ? (
-            <Pressable
-              onPress={handleBackspace}
-              onLongPress={handleClear}
-              accessibilityRole="button"
-              accessibilityLabel="Delete last digit or clear all"
-              style={({ pressed }) => [
-                styles.backspaceBtn,
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Delete size={20} color={colors.onSurface} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* 3x4 Keypad Grid */}
-        {keypadExpanded ? (
-          <View style={styles.keypadGrid}>
-            {KEYPAD_KEYS.map((k) => (
-              <Pressable
-                key={k.digit}
-                onPress={() => handlePressKey(k.digit)}
-                onLongPress={k.digit === "0" ? handleLongPressZero : undefined}
-                accessibilityRole="button"
-                accessibilityLabel={`Key ${k.digit}`}
-                style={({ pressed }) => [
-                  styles.dialKey,
-                  pressed && {
-                    backgroundColor: colors.primaryContainer,
-                    transform: [{ scale: 0.94 }],
-                  },
-                ]}
-              >
-                <Text style={styles.keyDigit}>{k.digit}</Text>
-                {k.letters ? (
-                  <Text style={styles.keyLetters}>{k.letters}</Text>
-                ) : null}
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {/* Call Button Action Row */}
-        <View style={styles.actionRow}>
-          <Pressable
-            onPress={() => handleCallNumber()}
-            disabled={!dialValue.trim()}
-            accessibilityRole="button"
-            accessibilityLabel="Call Number"
+            accessibilityLabel="Open dialer keypad"
             style={({ pressed }) => [
-              styles.callButton,
-              !dialValue.trim() && { opacity: 0.5 },
-              pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+              styles.floatingFab,
+              pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
             ]}
           >
-            <Phone size={18} color={colors.onPrimary} fill={colors.onPrimary} />
-            <Text style={styles.callButtonText}>
-              {dialValue.trim() ? `Call ${dialValue}` : "Enter a number"}
-            </Text>
+            <Grid size={24} color="#FFFFFF" />
           </Pressable>
         </View>
-      </View>
+      ) : null}
+
+      {/* Dialer Dialpad Modal matching screenshot */}
+      <Modal
+        visible={dialpadModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setDialpadModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={styles.backdropDismiss}
+            onPress={() => setDialpadModalVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close dialpad"
+          />
+
+          <View style={styles.modalSheet}>
+            {/* Top Handle Bar */}
+            <View style={styles.handleBar} />
+
+            {/* Displayed dialed number row (when digits entered) */}
+            {dialValue.length > 0 ? (
+              <View style={styles.dialDisplayRow}>
+                <Text style={styles.dialDisplayText} numberOfLines={1}>
+                  {dialValue}
+                </Text>
+                <Pressable
+                  onPress={handleBackspace}
+                  onLongPress={handleClear}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete digit"
+                  style={({ pressed }) => [
+                    styles.backspaceBtn,
+                    pressed && { opacity: 0.6 },
+                  ]}
+                >
+                  <Delete size={22} color={colors.onSurface} />
+                </Pressable>
+              </View>
+            ) : null}
+
+            {/* Subtitle: "They see +91 79656 68310" */}
+            {/* <Text style={styles.theySeeText}>They see +91 79656 68310</Text> */}
+
+            {/* 3x4 Clean Borderless Keypad */}
+            <View style={styles.keypadGrid}>
+              {KEYPAD_KEYS.map((k) => (
+                <Pressable
+                  key={k.digit}
+                  onPress={() => handlePressKey(k.digit)}
+                  onLongPress={
+                    k.digit === "0" ? handleLongPressZero : undefined
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Key ${k.digit}`}
+                  style={({ pressed }) => [
+                    styles.dialKey,
+                    pressed && { opacity: 0.35 },
+                  ]}
+                >
+                  <Text style={styles.keyDigit}>{k.digit}</Text>
+                  {k.letters ? (
+                    <Text style={styles.keyLetters}>{k.letters}</Text>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+
+            {/* Soft Lavender Pill Call Button */}
+            <Pressable
+              onPress={() => handleCallNumber()}
+              disabled={!dialValue.trim()}
+              accessibilityRole="button"
+              accessibilityLabel="Call"
+              style={({ pressed }) => [
+                styles.callPillButton,
+                !dialValue.trim() && { opacity: 0.45 },
+                pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+              ]}
+            >
+              <Phone size={26} color="#FFFFFF" fill="#FFFFFF" />
+            </Pressable>
+
+            {/* Vibrant Purple Circle (X) Close Button */}
+            <Pressable
+              onPress={() => setDialpadModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close dialpad"
+              style={({ pressed }) => [
+                styles.closeCircleButton,
+                pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
+              ]}
+            >
+              <X size={24} color="#FFFFFF" strokeWidth={2.6} />
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <ContactFormModal
         visible={addContactOpen}

@@ -24,6 +24,7 @@ const DEFAULT_STATUS: PermissionStatusMap = {
   RECORD_AUDIO: Platform.OS !== 'android',
   POST_NOTIFICATIONS: Platform.OS !== 'android',
   SYSTEM_ALERT_WINDOW: Platform.OS !== 'android',
+  IGNORE_BATTERY_OPTIMIZATIONS: Platform.OS !== 'android',
 };
 
 export function usePermissionsGuard() {
@@ -47,6 +48,7 @@ export function usePermissionsGuard() {
         RECORD_AUDIO: nativeStatus.RECORD_AUDIO ?? false,
         POST_NOTIFICATIONS: nativeStatus.POST_NOTIFICATIONS ?? false,
         SYSTEM_ALERT_WINDOW: nativeStatus.SYSTEM_ALERT_WINDOW ?? false,
+        IGNORE_BATTERY_OPTIMIZATIONS: nativeStatus.IGNORE_BATTERY_OPTIMIZATIONS ?? false,
       };
       setStatus(nextStatus);
       setCheckedOnce(true);
@@ -78,6 +80,7 @@ export function usePermissionsGuard() {
       RECORD_AUDIO: recordAudio,
       POST_NOTIFICATIONS: notifications,
       SYSTEM_ALERT_WINDOW: true,
+      IGNORE_BATTERY_OPTIMIZATIONS: true,
     };
     setStatus(next);
     setCheckedOnce(true);
@@ -97,6 +100,14 @@ export function usePermissionsGuard() {
   const requestOverlayPermission = useCallback(() => {
     if (CallManager.isAvailable()) {
       CallManager.requestOverlayPermission();
+    } else {
+      void Linking.openSettings();
+    }
+  }, []);
+
+  const requestIgnoreBatteryOptimizations = useCallback(() => {
+    if (CallManager.isAvailable()) {
+      CallManager.requestIgnoreBatteryOptimizations();
     } else {
       void Linking.openSettings();
     }
@@ -128,9 +139,11 @@ export function usePermissionsGuard() {
     // If overlay permission is missing, launch overlay settings so user can enable it
     if (!updated.SYSTEM_ALERT_WINDOW) {
       requestOverlayPermission();
+    } else if (!updated.IGNORE_BATTERY_OPTIMIZATIONS) {
+      requestIgnoreBatteryOptimizations();
     }
     return updated;
-  }, [refreshStatus, requestOverlayPermission]);
+  }, [refreshStatus, requestOverlayPermission, requestIgnoreBatteryOptimizations]);
 
   const openAppSettings = useCallback(() => {
     if (CallManager.isAvailable()) {
@@ -141,6 +154,12 @@ export function usePermissionsGuard() {
   }, []);
 
   const items: PermissionItemInfo[] = [
+    {
+      key: 'IGNORE_BATTERY_OPTIMIZATIONS',
+      title: 'Always Run in Background',
+      description: 'Disable battery optimization so LeadCare detects calls and syncs CRM data without being killed',
+      granted: status.IGNORE_BATTERY_OPTIMIZATIONS,
+    },
     {
       key: 'SYSTEM_ALERT_WINDOW',
       title: 'Display Over Other Apps',
@@ -197,6 +216,7 @@ export function usePermissionsGuard() {
     refreshStatus,
     requestAllPermissions,
     requestOverlayPermission,
+    requestIgnoreBatteryOptimizations,
     openAppSettings,
   };
 }

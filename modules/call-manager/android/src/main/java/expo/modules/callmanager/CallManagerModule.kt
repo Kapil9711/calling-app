@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
@@ -91,6 +92,43 @@ class CallManagerModule : Module() {
           true
         } catch (err: Exception) {
           Log.w(TAG, "Cannot open overlay settings: ${err.message}")
+          false
+        }
+      }
+    }
+
+    fun isIgnoringBatteryOptimizations(ctx: Context): Boolean {
+      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        pm?.isIgnoringBatteryOptimizations(ctx.packageName) ?: false
+      } else {
+        true
+      }
+    }
+
+    @SuppressLint("BatteryLife")
+    fun requestIgnoreBatteryOptimizations(ctx: Context): Boolean {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+      val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      if (pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true) {
+        return true
+      }
+      return try {
+        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+          data = Uri.parse("package:${ctx.packageName}")
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        ctx.startActivity(intent)
+        true
+      } catch (e: Exception) {
+        try {
+          val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          ctx.startActivity(fallback)
+          true
+        } catch (err: Exception) {
+          Log.w(TAG, "Cannot open battery optimization settings: ${err.message}")
           false
         }
       }
@@ -458,7 +496,8 @@ class CallManagerModule : Module() {
         } else {
           true
         },
-        "SYSTEM_ALERT_WINDOW" to hasOverlayPermission(ctx)
+        "SYSTEM_ALERT_WINDOW" to hasOverlayPermission(ctx),
+        "IGNORE_BATTERY_OPTIMIZATIONS" to isIgnoringBatteryOptimizations(ctx)
       )
     }
 
@@ -470,6 +509,16 @@ class CallManagerModule : Module() {
     Function("requestOverlayPermission") {
       val ctx = appContext.reactContext ?: return@Function false
       openOverlaySettings(ctx)
+    }
+
+    Function("isIgnoringBatteryOptimizations") {
+      val ctx = appContext.reactContext ?: return@Function false
+      isIgnoringBatteryOptimizations(ctx)
+    }
+
+    Function("requestIgnoreBatteryOptimizations") {
+      val ctx = appContext.reactContext ?: return@Function false
+      requestIgnoreBatteryOptimizations(ctx)
     }
 
     Function("bringAppToForeground") {

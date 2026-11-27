@@ -52,6 +52,7 @@ function RootLayoutContent() {
     checkedOnce,
     requestAllPermissions,
     requestOverlayPermission,
+    requestIgnoreBatteryOptimizations,
     openAppSettings,
   } = usePermissionsGuard();
   const [permModalDismissed, setPermModalDismissed] = useState(false);
@@ -215,6 +216,7 @@ function RootLayoutContent() {
           });
         }}
         onRequestOverlayPermission={requestOverlayPermission}
+        onRequestIgnoreBatteryOptimizations={requestIgnoreBatteryOptimizations}
         onOpenSettings={openAppSettings}
         onDismiss={() => setPermModalDismissed(true)}
       />
