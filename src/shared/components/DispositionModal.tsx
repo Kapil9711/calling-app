@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -13,18 +13,24 @@ import {
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
   Ban,
+  Bell,
   Calendar,
   CalendarClock,
   Check,
   CircleDollarSign,
   Clock,
+  Disc,
+  FileAudio,
   MapPinOff,
   MinusCircle,
   MoreHorizontal,
   PhoneForwarded,
+  PhoneIncoming,
   PhoneMissed,
   PhoneOff,
+  PhoneOutgoing,
   Plus,
+  RotateCw,
   ThumbsDown,
   ThumbsUp,
   Voicemail,
@@ -33,8 +39,9 @@ import {
 import { OutcomeType, ReminderPreset } from '../types';
 import { useCrmStore } from '../store/useCrmStore';
 import { getGutters, getTypography, RADII, SHADOWS } from '../theme';
-import { formatDuration, getInitials } from '../utils/formatters';
+import { formatDuration, formatTimelineTimestamp, getInitials } from '../utils/formatters';
 import { CallManager } from '../../modules/callManager';
+import { AudioPlayerCard } from './AudioPlayerCard';
 
 const OUTCOME_OPTIONS: {
   value: OutcomeType;
@@ -78,9 +85,14 @@ export function DispositionModal() {
     'This evening, 6:00 PM',
   );
   const [customReminderLabel, setCustomReminderLabel] = useState('Tomorrow, 2:00 PM');
-  const [customDateTime, setCustomDateTime] = useState<Date>(
-    () => new Date(Date.now() + 24 * 60 * 60 * 1000),
-  );
+  const [customDateTime, setCustomDateTime] = useState<Date>(() => {
+    const d = new Date();
+    d.setHours(18, 0, 0, 0);
+    if (d.getTime() <= Date.now()) {
+      d.setDate(d.getDate() + 1);
+    }
+    return d;
+  });
   const [remindTenMinBefore, setRemindTenMinBefore] = useState(true);
   const [note, setNote] = useState('');
   const [phone, setPhone] = useState('');
@@ -88,6 +100,22 @@ export function DispositionModal() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState('');
   const [callNotes, setCallNotes] = useState('');
+  const [recordingPath, setRecordingPath] = useState<string | null>(null);
+  const [isScanningRecording, setIsScanningRecording] = useState(false);
+
+  const scanForRecording = useCallback(async (phoneNum: string, timestamp: number) => {
+    if (!CallManager.isAvailable() || !phoneNum) return;
+    setIsScanningRecording(true);
+    try {
+      const found = await CallManager.findDeviceRecording(phoneNum, timestamp);
+      if (found) {
+        setRecordingPath(found);
+      }
+    } catch (_e) {
+    } finally {
+      setIsScanningRecording(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!pendingDisposition) return;
@@ -95,6 +123,12 @@ export function DispositionModal() {
     setRemindCallback(true);
     setReminderPreset('This evening, 6:00 PM');
     setCustomReminderLabel('Tomorrow, 2:00 PM');
+    const evening = new Date();
+    evening.setHours(18, 0, 0, 0);
+    if (evening.getTime() <= Date.now()) {
+      evening.setDate(evening.getDate() + 1);
+    }
+    setCustomDateTime(evening);
     setRemindTenMinBefore(true);
     setNote(pendingDisposition.initialNote || '');
     setPhone(pendingDisposition.phone);
@@ -106,11 +140,57 @@ export function DispositionModal() {
     );
     setTagDraft('');
     setCallNotes(pendingDisposition.initialNote || '');
-  }, [pendingDisposition]);
+    setRecordingPath(pendingDisposition.recordingPath || null);
+
+    // Auto-scan for phone dialer recording (Samsung, device storage)
+    if (!pendingDisposition.recordingPath && pendingDisposition.durationSeconds > 0) {
+      void scanForRecording(pendingDisposition.phone, pendingDisposition.timestamp);
+      const timer = setTimeout(() => {
+        void scanForRecording(pendingDisposition.phone, pendingDisposition.timestamp);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [pendingDisposition, scanForRecording]);
+
+  const handleSelectPreset = (preset: ReminderPreset) => {
+    setReminderPreset(preset);
+    const now = new Date();
+    if (preset === 'In 1 hour') {
+      setCustomDateTime(new Date(now.getTime() + 60 * 60 * 1000));
+    } else if (preset === 'This evening, 6:00 PM') {
+      const target = new Date(now);
+      target.setHours(18, 0, 0, 0);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      setCustomDateTime(target);
+    } else if (preset === 'Tomorrow, 10:00 AM') {
+      const target = new Date(now);
+      target.setDate(target.getDate() + 1);
+      target.setHours(10, 0, 0, 0);
+      setCustomDateTime(target);
+    }
+  };
+
+  const formatRelativeTime = (targetDate: Date) => {
+    const diffMs = targetDate.getTime() - Date.now();
+    if (diffMs <= 0) return 'Due now';
+    const diffMins = Math.round(diffMs / (60 * 1000));
+    if (diffMins < 60) return `In ${diffMins}m`;
+    const diffHours = Math.floor(diffMins / 60);
+    const remMins = diffMins % 60;
+    if (diffHours < 24) {
+      return remMins > 0 ? `In ${diffHours}h ${remMins}m` : `In ${diffHours}h`;
+    }
+    const diffDays = Math.floor(diffHours / 24);
+    const remHours = diffHours % 24;
+    return remHours > 0 ? `In ${diffDays}d ${remHours}h` : `In ${diffDays}d`;
+  };
 
   const handleOpenDatePicker = async () => {
     const res = await CallManager.showDatePicker(customDateTime.getTime());
     if (res) {
+      setReminderPreset('Pick a time');
       setCustomDateTime((prev) => {
         const next = new Date(prev);
         next.setFullYear(res.year, res.month, res.day);
@@ -122,6 +202,7 @@ export function DispositionModal() {
   const handleOpenTimePicker = async () => {
     const res = await CallManager.showTimePicker(customDateTime.getTime(), false);
     if (res) {
+      setReminderPreset('Pick a time');
       setCustomDateTime((prev) => {
         const next = new Date(prev);
         next.setHours(res.hour, res.minute, 0, 0);
@@ -131,6 +212,7 @@ export function DispositionModal() {
   };
 
   const handleQuickDate = (daysOffset: number) => {
+    setReminderPreset('Pick a time');
     setCustomDateTime((prev) => {
       const now = new Date();
       const next = new Date(now);
@@ -141,6 +223,7 @@ export function DispositionModal() {
   };
 
   const handleQuickTime = (hour: number, minute: number) => {
+    setReminderPreset('Pick a time');
     setCustomDateTime((prev) => {
       const next = new Date(prev);
       next.setHours(hour, minute, 0, 0);
@@ -187,6 +270,7 @@ export function DispositionModal() {
       contactName,
       tags,
       callNotes,
+      recordingPath: recordingPath || pendingDisposition?.recordingPath || null,
     });
   };
 
@@ -254,7 +338,162 @@ export function DispositionModal() {
         headerSub: {
           ...typo.monoSm,
           color: colors.onSurfaceVariant,
+        },
+        headerMetaRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+          marginTop: 3,
+        },
+        directionMiniBadge: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 3,
+          paddingHorizontal: 6,
+          paddingVertical: 2,
+          borderRadius: RADII.full,
+        },
+        directionMiniText: {
+          ...typo.labelSm,
+          fontSize: 10,
+          fontWeight: '700',
+        },
+        // Phone Dialer Recording Card
+        recordingCard: {
+          backgroundColor: colors.surfaceDim,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          borderRadius: RADII.md,
+          padding: gutters.md,
+          gap: gutters.sm,
+        },
+        recordingHeader: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        },
+        recordingHeaderLeft: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+        },
+        recordingTitle: {
+          ...typo.titleSm,
+          color: colors.onSurface,
+          fontWeight: '700',
+        },
+        recordingBadge: {
+          backgroundColor: colors.primaryContainer,
+          paddingHorizontal: gutters.sm,
+          paddingVertical: 2,
+          borderRadius: RADII.full,
+        },
+        recordingBadgeText: {
+          ...typo.labelSm,
+          color: colors.onPrimaryContainer,
+          fontSize: 10,
+          fontWeight: '600',
+        },
+        recordingSearchCard: {
+          backgroundColor: colors.surfaceDim,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          borderRadius: RADII.md,
+          paddingHorizontal: gutters.md,
+          paddingVertical: gutters.sm,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: gutters.sm,
+        },
+        recordingSearchText: {
+          ...typo.bodySm,
+          color: colors.onSurfaceVariant,
+          fontSize: 12,
+        },
+        rescanBtn: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          paddingHorizontal: gutters.sm,
+          paddingVertical: 4,
+          borderRadius: RADII.full,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+        },
+        rescanText: {
+          ...typo.labelSm,
+          color: colors.primary,
+          fontSize: 11,
+          fontWeight: '600',
+        },
+        // Scheduled Next Call Preview Card
+        nextCallPreviewCard: {
+          backgroundColor: colors.surface,
+          borderWidth: 1.5,
+          borderColor: colors.primary,
+          borderRadius: RADII.md,
+          padding: gutters.md,
+          gap: 6,
+          marginTop: gutters.xs,
+        },
+        nextCallHeader: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        },
+        nextCallTitle: {
+          ...typo.titleSm,
+          color: colors.primary,
+          fontWeight: '700',
+        },
+        nextCallBadge: {
+          backgroundColor: colors.primaryContainer,
+          paddingHorizontal: gutters.sm,
+          paddingVertical: 2,
+          borderRadius: RADII.full,
+        },
+        nextCallBadgeText: {
+          ...typo.labelSm,
+          color: colors.onPrimaryContainer,
+          fontSize: 11,
+          fontWeight: '700',
+        },
+        nextCallTimeValue: {
+          ...typo.titleMd,
+          color: colors.onSurface,
+          fontWeight: '700',
+          fontSize: 16,
+        },
+        nextCallMetaRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
           marginTop: 2,
+        },
+        nextCallMetaText: {
+          ...typo.bodySm,
+          color: colors.onSurfaceVariant,
+          fontSize: 12,
+        },
+        nextCallNoteRow: {
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          marginTop: 4,
+          paddingTop: 4,
+          borderTopWidth: 1,
+          borderTopColor: colors.outlineVariant,
+        },
+        nextCallNoteLabel: {
+          ...typo.labelSm,
+          color: colors.onSurfaceVariant,
+          fontWeight: '700',
+        },
+        nextCallNoteText: {
+          ...typo.bodySm,
+          color: colors.onSurface,
+          flex: 1,
         },
         closeBtn: {
           width: 44,
@@ -563,11 +802,55 @@ export function DispositionModal() {
                 {getInitials(pendingDisposition.contactName || pendingDisposition.phone)}
               </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.headerTitle}>Tag this call</Text>
-              <Text style={styles.headerSub}>
-                {pendingDisposition.phone} · {formatDuration(pendingDisposition.durationSeconds)}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                {pendingDisposition.contactName || 'Call Disposition'}
               </Text>
+              <View style={styles.headerMetaRow}>
+                <View
+                  style={[
+                    styles.directionMiniBadge,
+                    {
+                      backgroundColor:
+                        pendingDisposition.direction === 'incoming'
+                          ? colors.successContainer
+                          : pendingDisposition.direction === 'missed'
+                          ? colors.errorContainer
+                          : colors.primaryContainer,
+                    },
+                  ]}
+                >
+                  {pendingDisposition.direction === 'incoming' ? (
+                    <PhoneIncoming size={11} color={colors.onSuccessContainer} />
+                  ) : pendingDisposition.direction === 'missed' ? (
+                    <PhoneMissed size={11} color={colors.onErrorContainer} />
+                  ) : (
+                    <PhoneOutgoing size={11} color={colors.onPrimaryContainer} />
+                  )}
+                  <Text
+                    style={[
+                      styles.directionMiniText,
+                      {
+                        color:
+                          pendingDisposition.direction === 'incoming'
+                            ? colors.onSuccessContainer
+                            : pendingDisposition.direction === 'missed'
+                            ? colors.onErrorContainer
+                            : colors.onPrimaryContainer,
+                      },
+                    ]}
+                  >
+                    {pendingDisposition.direction === 'incoming'
+                      ? 'Incoming'
+                      : pendingDisposition.direction === 'missed'
+                      ? 'Missed'
+                      : 'Outgoing'}
+                  </Text>
+                </View>
+                <Text style={styles.headerSub}>
+                  {pendingDisposition.phone} · {formatDuration(pendingDisposition.durationSeconds)}
+                </Text>
+              </View>
             </View>
             <Pressable
               onPress={closeDisposition}
@@ -584,6 +867,45 @@ export function DispositionModal() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
+            {/* Phone Dialer Call Recording Player */}
+            {recordingPath ? (
+              <View style={styles.recordingCard}>
+                <View style={styles.recordingHeader}>
+                  <View style={styles.recordingHeaderLeft}>
+                    <Disc size={16} color={colors.primary} />
+                    <Text style={styles.recordingTitle}>Phone Call Recording</Text>
+                  </View>
+                  <View style={styles.recordingBadge}>
+                    <Text style={styles.recordingBadgeText}>Phone Dialer</Text>
+                  </View>
+                </View>
+                <AudioPlayerCard
+                  durationSeconds={Math.max(1, pendingDisposition.durationSeconds)}
+                  audioUri={recordingPath}
+                />
+              </View>
+            ) : pendingDisposition.durationSeconds > 0 ? (
+              <View style={styles.recordingSearchCard}>
+                <View style={styles.recordingHeaderLeft}>
+                  <FileAudio size={16} color={colors.onSurfaceVariant} />
+                  <Text style={styles.recordingSearchText}>
+                    {isScanningRecording
+                      ? 'Scanning phone dialer recordings...'
+                      : 'Recorded via phone dialer (Samsung etc.)'}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => scanForRecording(pendingDisposition.phone, pendingDisposition.timestamp)}
+                  style={styles.rescanBtn}
+                  disabled={isScanningRecording}
+                >
+                  <RotateCw size={13} color={colors.primary} />
+                  <Text style={styles.rescanText}>
+                    {isScanningRecording ? 'Scanning...' : 'Check Phone Recording'}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             {/* OUTCOME 2-Column Pill Grid */}
             <View style={styles.section}>
               <Text style={styles.sectionLabelUpper}>OUTCOME</Text>
@@ -666,7 +988,7 @@ export function DispositionModal() {
                       return (
                         <Pressable
                           key={preset}
-                          onPress={() => setReminderPreset(preset)}
+                          onPress={() => handleSelectPreset(preset)}
                           style={[
                             styles.presetChip,
                             {
@@ -779,6 +1101,48 @@ export function DispositionModal() {
                       </View>
                     </View>
                   ) : null}
+
+                  {/* Scheduled Next Call Preview Card */}
+                  <View style={styles.nextCallPreviewCard}>
+                    <View style={styles.nextCallHeader}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <CalendarClock size={16} color={colors.primary} />
+                        <Text style={styles.nextCallTitle}>Scheduled Next Call</Text>
+                      </View>
+                      <View style={styles.nextCallBadge}>
+                        <Text style={styles.nextCallBadgeText}>{formatRelativeTime(customDateTime)}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.nextCallTimeValue}>
+                      {customDateTime.toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                      })}{' '}
+                      at{' '}
+                      {customDateTime.toLocaleTimeString(undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true,
+                      })}
+                    </Text>
+                    <View style={styles.nextCallMetaRow}>
+                      <Bell size={13} color={colors.onSurfaceVariant} />
+                      <Text style={styles.nextCallMetaText}>
+                        {remindTenMinBefore
+                          ? 'Reminder alarm scheduled 10 min prior'
+                          : 'Reminder alarm scheduled at call time'}
+                      </Text>
+                    </View>
+                    {note.trim() ? (
+                      <View style={styles.nextCallNoteRow}>
+                        <Text style={styles.nextCallNoteLabel}>Agenda: </Text>
+                        <Text style={styles.nextCallNoteText} numberOfLines={2}>
+                          {note.trim()}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
 
                   <Pressable
                     onPress={() => setRemindTenMinBefore((prev) => !prev)}

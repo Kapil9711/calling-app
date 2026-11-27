@@ -31,7 +31,20 @@ interface TabletCallsSplitViewProps {
   }) => void;
 }
 
-const LEFT_FILTERS: CallLogFilter[] = ['All', 'Follow-up', 'Recorded', 'Missed', 'Sales'];
+const LEFT_FILTERS: CallLogFilter[] = [
+  'All',
+  'Interested',
+  'Follow-up',
+  'Sale',
+  'Not interested',
+  'No answer',
+  'Busy',
+  'Voicemail',
+  'Wrong number',
+  'DNC',
+  'Recorded',
+  'Missed',
+];
 const QUICK_OUTCOMES: OutcomeType[] = [
   'Interested',
   'Follow up',
@@ -54,6 +67,7 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
   const setSelectedId = useCrmStore((s) => s.setSelectedCallIdForTablet);
   const updateCallOutcomeQuick = useCrmStore((s) => s.updateCallOutcomeQuick);
   const openDispositionForCall = useCrmStore((s) => s.openDispositionForCall);
+  const toggleCallLogDone = useCrmStore((s) => s.toggleCallLogDone);
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CallLogFilter>('All');
@@ -61,14 +75,17 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return callLogs.filter((log) => {
-      if (filter === 'Follow-up' && log.outcome !== 'Follow up' && log.outcome !== 'Callback') {
-        return false;
+      if (filter === 'Follow-up') {
+        if (log.outcome !== 'Follow up' && log.outcome !== 'Callback') return false;
+      } else if (filter === 'Sale') {
+        if (log.outcome !== 'Sale') return false;
+      } else if (filter === 'Recorded') {
+        if (!log.hasRecording) return false;
+      } else if (filter === 'Missed') {
+        if (log.direction !== 'missed' && log.outcome !== 'No answer') return false;
+      } else if (filter !== 'All') {
+        if (log.outcome.toLowerCase() !== filter.toLowerCase()) return false;
       }
-      if (filter === 'Recorded' && !log.hasRecording) return false;
-      if (filter === 'Missed' && log.direction !== 'missed' && log.outcome !== 'No answer') {
-        return false;
-      }
-      if (filter === 'Sales' && log.outcome !== 'Sale') return false;
       if (!q) return true;
       return (
         log.contactName.toLowerCase().includes(q) ||
@@ -537,7 +554,7 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
             <View style={styles.card}>
               <View style={styles.cardHeaderRow}>
                 <View>
-                  <Text style={styles.cardTitle}>Latest Recording</Text>
+                  <Text style={styles.cardTitle}>Phone Call Recording</Text>
                   <Text style={styles.cardSub}>
                     {formatTimelineTimestamp(selectedCall.timestamp)} ·{' '}
                     {selectedCall.direction === 'incoming'
@@ -551,24 +568,16 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
                 <OutcomeBadge outcome={selectedCall.outcome} />
               </View>
 
-              {selectedCall.hasRecording && (selectedCall.recordingDurationSeconds > 0 || selectedCall.recordingPath) ? (
+              {selectedCall.hasRecording && selectedCall.recordingPath ? (
                 <AudioPlayerCard
-                  durationSeconds={Math.max(1, selectedCall.recordingDurationSeconds)}
+                  durationSeconds={Math.max(1, selectedCall.durationSeconds)}
                   audioUri={selectedCall.recordingPath}
                   waveformBars={selectedCall.waveformBars}
-                  initialPositionSeconds={
-                    selectedCall.recordingPath
-                      ? 0
-                      : Math.min(
-                          98,
-                          Math.floor(selectedCall.recordingDurationSeconds * 0.38),
-                        )
-                  }
                 />
               ) : (
                 <View style={styles.notesBox}>
                   <Text style={[styles.notesText, { color: colors.onSurfaceVariant }]}>
-                    No audio recording captured for this call.
+                    No audio recording file found from native phone dialer for this call.
                   </Text>
                 </View>
               )}
@@ -589,13 +598,46 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
             <View style={styles.card}>
               <View style={styles.cardHeaderRow}>
                 <Text style={styles.cardTitle}>Tag / Edit Disposition</Text>
-                <Text style={styles.cardSub}>
-                  {selectedCall.reminderLabel
-                    ? `Callback: ${selectedCall.reminderLabel}`
-                    : savedNotice
-                    ? 'Updated'
-                    : 'Tap to change outcome'}
-                </Text>
+                {selectedCall.reminderLabel ? (
+                  <Pressable
+                    onPress={() => toggleCallLogDone(selectedCall.id)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: RADII.full,
+                      backgroundColor: selectedCall.reminderCompleted
+                        ? colors.successContainer
+                        : colors.primaryContainer,
+                    }}
+                  >
+                    <Check
+                      size={12}
+                      color={
+                        selectedCall.reminderCompleted
+                          ? colors.onSuccessContainer
+                          : colors.onPrimaryContainer
+                      }
+                    />
+                    <Text
+                      style={{
+                        ...typo.labelSm,
+                        fontWeight: '700',
+                        color: selectedCall.reminderCompleted
+                          ? colors.onSuccessContainer
+                          : colors.onPrimaryContainer,
+                      }}
+                    >
+                      {selectedCall.reminderCompleted ? 'Done' : 'Mark Done'}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text style={styles.cardSub}>
+                    {savedNotice ? 'Updated' : 'Tap to change outcome'}
+                  </Text>
+                )}
               </View>
 
               <View style={styles.quickOutcomesWrap}>

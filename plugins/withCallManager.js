@@ -4,7 +4,6 @@ const REQUIRED_PERMISSIONS = [
   'android.permission.CALL_PHONE',
   'android.permission.READ_PHONE_STATE',
   'android.permission.READ_CALL_LOG',
-  'android.permission.READ_CONTACTS',
   'android.permission.RECORD_AUDIO',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.FOREGROUND_SERVICE',

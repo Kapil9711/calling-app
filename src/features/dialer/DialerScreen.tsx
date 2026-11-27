@@ -1,13 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useResponsive, useTheme } from 'react-native-fluid-styles';
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { useResponsive, useTheme } from "react-native-fluid-styles";
 import {
   ChevronDown,
   ChevronUp,
@@ -15,14 +12,14 @@ import {
   Phone,
   UserPlus,
   Users,
-} from 'lucide-react-native';
-import { useCrmStore } from '../../shared/store/useCrmStore';
-import { Contact } from '../../shared/types';
-import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
-import { ContactFormModal } from '../../shared/components/ContactFormModal';
-import { AppHeader } from '../../shared/components/AppHeader';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
-import { getInitials, normalizeDigits } from '../../shared/utils/formatters';
+} from "lucide-react-native";
+import { useCrmStore } from "../../shared/store/useCrmStore";
+import { Contact } from "../../shared/types";
+import { OutcomeBadge } from "../../shared/components/OutcomeBadge";
+import { ContactFormModal } from "../../shared/components/ContactFormModal";
+import { AppHeader } from "../../shared/components/AppHeader";
+import { getGutters, getTypography, RADII, SHADOWS } from "../../shared/theme";
+import { getInitials, normalizeDigits } from "../../shared/utils/formatters";
 
 interface DialerScreenProps {
   prefillPhone?: string;
@@ -42,18 +39,18 @@ interface SearchableContact {
 }
 
 const KEYPAD_KEYS: { digit: string; letters: string }[] = [
-  { digit: '1', letters: ' ' },
-  { digit: '2', letters: 'ABC' },
-  { digit: '3', letters: 'DEF' },
-  { digit: '4', letters: 'GHI' },
-  { digit: '5', letters: 'JKL' },
-  { digit: '6', letters: 'MNO' },
-  { digit: '7', letters: 'PQRS' },
-  { digit: '8', letters: 'TUV' },
-  { digit: '9', letters: 'WXYZ' },
-  { digit: '*', letters: '' },
-  { digit: '0', letters: '+' },
-  { digit: '#', letters: '' },
+  { digit: "1", letters: " " },
+  { digit: "2", letters: "ABC" },
+  { digit: "3", letters: "DEF" },
+  { digit: "4", letters: "GHI" },
+  { digit: "5", letters: "JKL" },
+  { digit: "6", letters: "MNO" },
+  { digit: "7", letters: "PQRS" },
+  { digit: "8", letters: "TUV" },
+  { digit: "9", letters: "WXYZ" },
+  { digit: "*", letters: "" },
+  { digit: "0", letters: "+" },
+  { digit: "#", letters: "" },
 ];
 
 /**
@@ -99,13 +96,15 @@ export function DialerScreen({
   const insets = useSafeAreaInsets();
   const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
-  const isDark = colorScheme === 'dark';
+  const isDark = colorScheme === "dark";
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
 
   const contacts = useCrmStore((s) => s.contacts);
-  const [dialValue, setDialValue] = useState(prefillPhone || '');
-  const [debouncedDialValue, setDebouncedDialValue] = useState(prefillPhone || '');
+  const [dialValue, setDialValue] = useState(prefillPhone || "");
+  const [debouncedDialValue, setDebouncedDialValue] = useState(
+    prefillPhone || "",
+  );
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [keypadExpanded, setKeypadExpanded] = useState(true);
 
@@ -224,7 +223,7 @@ export function DialerScreen({
   };
 
   const handleLongPressZero = () => {
-    setDialValue((prev) => prev + '+');
+    setDialValue((prev) => prev + "+");
   };
 
   const handleBackspace = () => {
@@ -232,8 +231,8 @@ export function DialerScreen({
   };
 
   const handleClear = () => {
-    setDialValue('');
-    setDebouncedDialValue('');
+    setDialValue("");
+    setDebouncedDialValue("");
   };
 
   const handleCallNumber = (targetPhone?: string, contact?: Contact) => {
@@ -259,7 +258,7 @@ export function DialerScreen({
       return <Text style={styles.contactPhone}>{fullPhone}</Text>;
     }
     let matchedCount = 0;
-    const chars = fullPhone.split('');
+    const chars = fullPhone.split("");
     return (
       <Text style={styles.contactPhone}>
         {chars.map((ch, i) => {
@@ -270,7 +269,11 @@ export function DialerScreen({
               highlight = true;
               matchedCount += 1;
             }
-          } else if (!isDigit && matchedCount > 0 && matchedCount < queryDigits.length) {
+          } else if (
+            !isDigit &&
+            matchedCount > 0 &&
+            matchedCount < queryDigits.length
+          ) {
             highlight = true;
           }
           return (
@@ -278,7 +281,7 @@ export function DialerScreen({
               key={`${i}-${ch}`}
               style={
                 highlight
-                  ? { color: colors.primary, fontWeight: '700' }
+                  ? { color: colors.primary, fontWeight: "700" }
                   : { color: colors.onSurfaceVariant }
               }
             >
@@ -307,9 +310,9 @@ export function DialerScreen({
         },
         // Contact List Header
         listHeaderRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           paddingHorizontal: gutters.pageMargin,
           paddingTop: gutters.sm,
           paddingBottom: 6,
@@ -317,20 +320,22 @@ export function DialerScreen({
         listHeaderTitle: {
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
-          textTransform: 'uppercase',
+          textTransform: "uppercase",
           letterSpacing: 0.8,
-          fontWeight: '700',
+          fontWeight: "700",
         },
         listHeaderCount: {
           ...typo.labelSm,
           color: colors.primary,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         // Contact List FlatList
         contactListContent: {
           paddingHorizontal: gutters.pageMargin,
           paddingTop: 4,
-          paddingBottom: keypadExpanded ? 380 + insets.bottom : 170 + insets.bottom,
+          paddingBottom: keypadExpanded
+            ? 380 + insets.bottom
+            : 170 + insets.bottom,
           gap: 6,
         },
         contactCard: {
@@ -340,14 +345,14 @@ export function DialerScreen({
           borderColor: colors.outlineVariant,
           paddingHorizontal: gutters.md,
           paddingVertical: gutters.sm,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: gutters.md,
         },
         contactLeft: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.md,
           flex: 1,
           minWidth: 0,
@@ -357,18 +362,18 @@ export function DialerScreen({
           height: 40,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
         },
         avatarText: {
           ...typo.titleSm,
           color: colors.onPrimaryContainer,
-          fontWeight: '700',
+          fontWeight: "700",
         },
         contactName: {
           ...typo.titleSm,
           color: colors.onSurface,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         contactPhone: {
           ...typo.monoSm,
@@ -386,33 +391,33 @@ export function DialerScreen({
           height: 38,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
         },
         // Empty State
         emptyContainer: {
           paddingVertical: gutters.section,
           paddingHorizontal: gutters.lg,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
           gap: gutters.xs,
         },
         emptyTitle: {
           ...typo.titleSm,
           color: colors.onSurface,
-          fontWeight: '600',
-          textAlign: 'center',
+          fontWeight: "600",
+          textAlign: "center",
         },
         emptySub: {
           ...typo.bodySm,
           color: colors.onSurfaceVariant,
-          textAlign: 'center',
+          textAlign: "center",
           maxWidth: 280,
         },
         addContactCta: {
           marginTop: gutters.sm,
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: 6,
           backgroundColor: colors.surface,
           borderWidth: 1,
@@ -424,11 +429,11 @@ export function DialerScreen({
         addContactCtaText: {
           ...typo.labelMd,
           color: colors.primary,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         // Fixed Bottom Modal / Keypad Sheet (NOT covered by bottom tab bar)
         bottomDialerModal: {
-          position: 'absolute',
+          position: "absolute",
           bottom: 0,
           left: 0,
           right: 0,
@@ -440,14 +445,14 @@ export function DialerScreen({
           paddingHorizontal: gutters.lg,
           paddingTop: 8,
           paddingBottom: sheetContentBottomPadding,
-          alignItems: 'center',
+          alignItems: "center",
           ...SHADOWS.md,
         },
         handleRow: {
-          width: '100%',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          width: "100%",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           paddingHorizontal: gutters.xs,
           marginBottom: 4,
         },
@@ -458,8 +463,8 @@ export function DialerScreen({
           backgroundColor: colors.outlineVariant,
         },
         toggleBtn: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: 4,
           paddingHorizontal: 8,
           paddingVertical: 2,
@@ -469,15 +474,15 @@ export function DialerScreen({
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         // Number Display inside the Modal
         modalNumberRow: {
-          width: '100%',
+          width: "100%",
           maxWidth: 320,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           minHeight: 44,
           paddingHorizontal: 4,
           marginBottom: 8,
@@ -485,22 +490,22 @@ export function DialerScreen({
         modalNumberCol: {
           flex: 1,
           minWidth: 0,
-          justifyContent: 'center',
+          justifyContent: "center",
         },
         modalLineLabel: {
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
           fontSize: 10,
-          textTransform: 'uppercase',
+          textTransform: "uppercase",
           letterSpacing: 0.5,
         },
         modalDialText: {
           ...typo.headlineMd,
-          fontFamily: 'SourceCodePro_500Medium',
+          fontFamily: "SourceCodePro_500Medium",
           color: colors.onSurface,
-          fontVariant: ['tabular-nums'],
+          fontVariant: ["tabular-nums"],
           fontSize: 22,
-          fontWeight: '700',
+          fontWeight: "700",
         },
         modalPlaceholderText: {
           ...typo.titleMd,
@@ -510,39 +515,39 @@ export function DialerScreen({
           width: 40,
           height: 40,
           borderRadius: RADII.full,
-          backgroundColor: isDark ? '#374151' : '#F3F4F6',
+          backgroundColor: isDark ? "#374151" : "#F3F4F6",
           borderWidth: 1,
           borderColor: colors.outlineVariant,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
           marginLeft: gutters.sm,
         },
         // 3x4 Keypad Grid
         keypadGrid: {
-          width: '100%',
+          width: "100%",
           maxWidth: 320,
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
           rowGap: 8,
         },
         dialKey: {
-          width: '30%',
+          width: "30%",
           height: 46,
           borderRadius: 14,
-          backgroundColor: isDark ? '#374151' : '#F3F4F6',
+          backgroundColor: isDark ? "#374151" : "#F3F4F6",
           borderWidth: 1,
-          borderColor: isDark ? '#4B5563' : '#E5E7EB',
-          alignItems: 'center',
-          justifyContent: 'center',
+          borderColor: isDark ? "#4B5563" : "#E5E7EB",
+          alignItems: "center",
+          justifyContent: "center",
         },
         keyDigit: {
           ...typo.headlineMd,
           color: colors.onSurface,
-          fontWeight: '700',
+          fontWeight: "700",
           fontSize: 19,
           lineHeight: 21,
-          fontVariant: ['tabular-nums'],
+          fontVariant: ["tabular-nums"],
         },
         keyLetters: {
           ...typo.labelSm,
@@ -553,29 +558,37 @@ export function DialerScreen({
         },
         // Call Button Action Row
         actionRow: {
-          width: '100%',
+          width: "100%",
           maxWidth: 320,
           marginTop: 10,
         },
         callButton: {
-          width: '100%',
+          width: "100%",
           minHeight: 48,
           borderRadius: RADII.full,
           backgroundColor: colors.primary,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
           gap: gutters.sm,
           ...SHADOWS.md,
         },
         callButtonText: {
           ...typo.titleMd,
           color: colors.onPrimary,
-          fontWeight: '700',
+          fontWeight: "700",
           fontSize: 15,
         },
       }),
-    [colors, typo, gutters, isDark, insets.bottom, keypadExpanded, sheetContentBottomPadding],
+    [
+      colors,
+      typo,
+      gutters,
+      isDark,
+      insets.bottom,
+      keypadExpanded,
+      sheetContentBottomPadding,
+    ],
   );
 
   const inner = (
@@ -589,8 +602,8 @@ export function DialerScreen({
             accessibilityRole="button"
             accessibilityLabel="Add Contact"
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: "row",
+              alignItems: "center",
               gap: 6,
               minHeight: 38,
               paddingHorizontal: gutters.md,
@@ -599,7 +612,13 @@ export function DialerScreen({
             }}
           >
             <UserPlus size={16} color={colors.onPrimaryContainer} />
-            <Text style={{ ...typo.labelMd, color: colors.onPrimaryContainer, fontWeight: '600' }}>
+            <Text
+              style={{
+                ...typo.labelMd,
+                color: colors.onPrimaryContainer,
+                fontWeight: "600",
+              }}
+            >
               Add
             </Text>
           </Pressable>
@@ -609,10 +628,11 @@ export function DialerScreen({
       {/* Contact List Section Title */}
       <View style={styles.listHeaderRow}>
         <Text style={styles.listHeaderTitle}>
-          {dialValue.trim() ? 'Matching Contacts' : 'All Contacts'}
+          {dialValue.trim() ? "Matching Contacts" : "All Contacts"}
         </Text>
         <Text style={styles.listHeaderCount}>
-          {filteredContacts.length} {filteredContacts.length === 1 ? 'contact' : 'contacts'}
+          {filteredContacts.length}{" "}
+          {filteredContacts.length === 1 ? "contact" : "contacts"}
         </Text>
       </View>
 
@@ -629,16 +649,21 @@ export function DialerScreen({
         ListEmptyComponent={
           dialValue.trim() ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No saved contacts match &quot;{dialValue}&quot;</Text>
+              <Text style={styles.emptyTitle}>
+                No saved contacts match &quot;{dialValue}&quot;
+              </Text>
               <Text style={styles.emptySub}>
-                You can still call this number directly using the dialer below or save it as a new contact.
+                You can still call this number directly using the dialer below
+                or save it as a new contact.
               </Text>
               <Pressable
                 onPress={() => setAddContactOpen(true)}
                 style={styles.addContactCta}
               >
                 <UserPlus size={16} color={colors.primary} />
-                <Text style={styles.addContactCtaText}>Save as New Contact</Text>
+                <Text style={styles.addContactCtaText}>
+                  Save as New Contact
+                </Text>
               </Pressable>
             </View>
           ) : (
@@ -646,7 +671,8 @@ export function DialerScreen({
               <Users size={32} color={colors.onSurfaceVariant} />
               <Text style={styles.emptyTitle}>No Contacts Yet</Text>
               <Text style={styles.emptySub}>
-                Add your contacts or type a phone number on the dialer keypad below.
+                Add your contacts or type a phone number on the dialer keypad
+                below.
               </Text>
             </View>
           )
@@ -673,21 +699,29 @@ export function DialerScreen({
                 {renderHighlightedPhone(item.phone)}
                 {item.company || item.location ? (
                   <Text style={styles.contactMeta} numberOfLines={1}>
-                    {[item.company, item.location].filter(Boolean).join(' · ')}
+                    {[item.company, item.location].filter(Boolean).join(" · ")}
                   </Text>
                 ) : null}
               </View>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {item.lastOutcome ? <OutcomeBadge outcome={item.lastOutcome} /> : null}
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              {item.lastOutcome ? (
+                <OutcomeBadge outcome={item.lastOutcome} />
+              ) : null}
               <Pressable
                 onPress={() => handleCallNumber(item.phone, item)}
                 accessibilityRole="button"
                 accessibilityLabel={`Call ${item.name}`}
                 style={styles.quickCallBtn}
               >
-                <Phone size={18} color={colors.onPrimaryContainer} fill={colors.onPrimaryContainer} />
+                <Phone
+                  size={18}
+                  color={colors.onPrimaryContainer}
+                  fill={colors.onPrimaryContainer}
+                />
               </Pressable>
             </View>
           </Pressable>
@@ -705,9 +739,13 @@ export function DialerScreen({
             hitSlop={8}
             style={styles.toggleBtn}
             accessibilityRole="button"
-            accessibilityLabel={keypadExpanded ? 'Collapse keypad' : 'Expand keypad'}
+            accessibilityLabel={
+              keypadExpanded ? "Collapse keypad" : "Expand keypad"
+            }
           >
-            <Text style={styles.toggleBtnText}>{keypadExpanded ? 'Hide' : 'Show'}</Text>
+            <Text style={styles.toggleBtnText}>
+              {keypadExpanded ? "Hide" : "Show"}
+            </Text>
             {keypadExpanded ? (
               <ChevronDown size={14} color={colors.onSurfaceVariant} />
             ) : (
@@ -719,7 +757,6 @@ export function DialerScreen({
         {/* Number Display Row inside the Modal */}
         <View style={styles.modalNumberRow}>
           <View style={styles.modalNumberCol}>
-            <Text style={styles.modalLineLabel}>Line 1 · Cellular</Text>
             {dialValue.trim() ? (
               <Text style={styles.modalDialText} numberOfLines={1}>
                 {dialValue}
@@ -754,7 +791,7 @@ export function DialerScreen({
               <Pressable
                 key={k.digit}
                 onPress={() => handlePressKey(k.digit)}
-                onLongPress={k.digit === '0' ? handleLongPressZero : undefined}
+                onLongPress={k.digit === "0" ? handleLongPressZero : undefined}
                 accessibilityRole="button"
                 accessibilityLabel={`Key ${k.digit}`}
                 style={({ pressed }) => [
@@ -766,7 +803,9 @@ export function DialerScreen({
                 ]}
               >
                 <Text style={styles.keyDigit}>{k.digit}</Text>
-                {k.letters ? <Text style={styles.keyLetters}>{k.letters}</Text> : null}
+                {k.letters ? (
+                  <Text style={styles.keyLetters}>{k.letters}</Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -787,7 +826,7 @@ export function DialerScreen({
           >
             <Phone size={18} color={colors.onPrimary} fill={colors.onPrimary} />
             <Text style={styles.callButtonText}>
-              {dialValue.trim() ? `Call ${dialValue}` : 'Enter a number'}
+              {dialValue.trim() ? `Call ${dialValue}` : "Enter a number"}
             </Text>
           </Pressable>
         </View>
@@ -806,7 +845,7 @@ export function DialerScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
       {inner}
     </SafeAreaView>
   );

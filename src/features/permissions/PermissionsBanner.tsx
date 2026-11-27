@@ -65,7 +65,7 @@ export function PermissionsBanner({ missingCount, onPressFix }: PermissionsBanne
       <View style={styles.left}>
         <ShieldAlert size={18} color={colors.onWarningContainer} />
         <Text style={styles.text}>
-          {missingCount} Android {missingCount === 1 ? 'permission' : 'permissions'} missing for calling, overlay, or recording.
+          {missingCount} LeadCare {missingCount === 1 ? 'permission' : 'permissions'} missing for calling, overlay, or recording.
         </Text>
       </View>
       <Pressable onPress={onPressFix} style={styles.btn}>

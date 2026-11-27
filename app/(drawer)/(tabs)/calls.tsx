@@ -32,6 +32,9 @@ export default function CallsRoute() {
           },
         });
       }}
+      onStartCall={(params) => {
+        startCall(params);
+      }}
     />
   );
 }

@@ -5,6 +5,7 @@ import { Slot, usePathname, useRouter } from 'expo-router';
 import { TopTabs, type MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
+  CalendarClock,
   Grid,
   Headphones,
   LayoutDashboard,
@@ -39,15 +40,15 @@ function LeadCareSwipeableTabBar({
         floatingWrapper: {
           position: 'absolute',
           bottom: Math.max(10, insets.bottom),
-          left: 16,
-          right: 16,
-          maxWidth: 420,
+          left: 12,
+          right: 12,
+          maxWidth: 480,
           alignSelf: 'center',
           zIndex: 30,
         },
         dock: {
           ...getGlassDockStyle(isDark),
-          paddingHorizontal: 8,
+          paddingHorizontal: 6,
           paddingVertical: 6,
         },
         row: {
@@ -62,7 +63,7 @@ function LeadCareSwipeableTabBar({
           justifyContent: 'center',
           borderRadius: RADII.full,
           paddingVertical: 4,
-          paddingHorizontal: 2,
+          paddingHorizontal: 1,
         },
         tabItemFocused: {
           backgroundColor: colors.primaryContainer,
@@ -70,7 +71,7 @@ function LeadCareSwipeableTabBar({
         label: {
           ...typo.labelSm,
           marginTop: 2,
-          fontSize: 11,
+          fontSize: 10,
         },
       }),
     [colors, gutters, insets.bottom, typo, isDark],
@@ -83,6 +84,8 @@ function LeadCareSwipeableTabBar({
         return <LayoutDashboard size={20} color={iconColor} />;
       case 'calls':
         return <Phone size={20} color={iconColor} fill={focused ? iconColor : 'none'} />;
+      case 'callbacks':
+        return <CalendarClock size={20} color={iconColor} />;
       case 'dialer':
         return <Grid size={20} color={iconColor} />;
       case 'contacts':
@@ -148,7 +151,7 @@ function LeadCareSwipeableTabBar({
   );
 }
 
-type TabletNavPath = '/' | '/calls' | '/dialer' | '/contacts' | 'settings';
+type TabletNavPath = '/' | '/calls' | '/callbacks' | '/dialer' | '/contacts' | 'settings';
 
 function TabletRouterShell() {
   const r = useResponsive();
@@ -169,6 +172,7 @@ function TabletRouterShell() {
   }[] = [
     { path: '/', label: 'Dashboard', Icon: LayoutDashboard },
     { path: '/calls', label: 'Call Logs', Icon: Phone },
+    { path: '/callbacks', label: 'Callbacks', Icon: CalendarClock },
     { path: '/dialer', label: 'Dialer', Icon: Grid },
     { path: '/contacts', label: 'Contacts', Icon: Users },
     { path: 'settings', label: 'Settings', Icon: Settings },
@@ -443,6 +447,7 @@ export default function TabsLayout() {
     >
       <TopTabs.Screen name="index" options={{ title: 'Dashboard' }} />
       <TopTabs.Screen name="calls" options={{ title: 'Calls' }} />
+      <TopTabs.Screen name="callbacks" options={{ title: 'Scheduled' }} />
       <TopTabs.Screen name="dialer" options={{ title: 'Dialer' }} />
       <TopTabs.Screen name="contacts" options={{ title: 'Contacts' }} />
     </TopTabs>

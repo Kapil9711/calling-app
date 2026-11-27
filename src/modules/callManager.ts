@@ -73,6 +73,7 @@ interface CallManagerNativeModule {
   isRecording(): boolean;
   getDeviceCallLogs(limit: number): Promise<DeviceCallLogEntry[]>;
   getDeviceContacts(limit: number): Promise<DeviceContactEntry[]>;
+  findDeviceRecording(phoneNumber: string, callTimestampMs: number): Promise<string | null>;
   showDatePicker(initialTimestampMs?: number): Promise<DatePickerResult | null>;
   showTimePicker(initialTimestampMs?: number, is24Hour?: boolean): Promise<TimePickerResult | null>;
   addListener(
@@ -230,6 +231,15 @@ export const CallManager = {
       return await NativeCallManager.getDeviceContacts(limit);
     } catch {
       return [];
+    }
+  },
+
+  async findDeviceRecording(phoneNumber: string, callTimestampMs?: number): Promise<string | null> {
+    if (!NativeCallManager || typeof NativeCallManager.findDeviceRecording !== 'function') return null;
+    try {
+      return await NativeCallManager.findDeviceRecording(phoneNumber, callTimestampMs || Date.now());
+    } catch {
+      return null;
     }
   },
 

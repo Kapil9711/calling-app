@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
-import { Grid, Phone } from 'lucide-react-native';
+import { Check, Grid, Phone } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { AppHeader } from '../../shared/components/AppHeader';
@@ -13,7 +13,7 @@ import { getGlassCardStyle, getGutters, getTypography, RADII, SHADOWS } from '..
 import { getInitials } from '../../shared/utils/formatters';
 
 interface DashboardScreenProps {
-  onNavigateTab: (tab: 'Dashboard' | 'Calls' | 'Dialer' | 'Contacts') => void;
+  onNavigateTab: (tab: 'Dashboard' | 'Calls' | 'Dialer' | 'Contacts' | 'Callbacks') => void;
   onStartCall: (params: {
     phone: string;
     contactId?: string | null;
@@ -52,7 +52,52 @@ export function DashboardScreen({
   const contacts = useCrmStore((s) => s.contacts);
   const callLogs = useCrmStore((s) => s.callLogs);
   const reminders = useCrmStore((s) => s.reminders);
+  const completeReminder = useCrmStore((s) => s.completeReminder);
   const { missingItems, requestAllPermissions } = usePermissionsGuard();
+
+  const activeUpcomingCallbacks = useMemo(() => {
+    const list: CallbackItem[] = [];
+    const linkedCallLogIds = new Set<string>();
+
+    // 1. Reminders marked not completed
+    for (const rem of reminders) {
+      if (rem.completed) continue;
+      if (rem.callLogId) {
+        linkedCallLogIds.add(rem.callLogId);
+      }
+
+      const contact = contacts.find((c) => c.id === rem.contactId);
+      const name = contact?.name ?? rem.contactName ?? 'Lead Contact';
+      const phone = contact?.phone ?? rem.phone ?? '';
+      list.push({
+        id: rem.id,
+        name,
+        phone,
+        dueLabel: rem.dueLabel || 'Upcoming',
+        badgeType: 'neutral',
+        initials: getInitials(name),
+      });
+    }
+
+    // 2. Call logs that have a reminderLabel and are NOT completed, and not already covered by a reminder
+    for (const log of callLogs) {
+      if (log.reminderLabel && !log.reminderCompleted) {
+        if (linkedCallLogIds.has(log.id)) continue;
+        if (log.reminderId && reminders.some((r) => r.id === log.reminderId)) continue;
+
+        list.push({
+          id: `log-rem-${log.id}`,
+          name: log.contactName,
+          phone: log.phone,
+          dueLabel: log.reminderLabel,
+          badgeType: 'neutral',
+          initials: getInitials(log.contactName),
+        });
+      }
+    }
+
+    return list;
+  }, [reminders, callLogs, contacts]);
 
   const metrics = useMemo(() => {
     const startOfDay = new Date();
@@ -62,7 +107,7 @@ export function DashboardScreen({
     const todayLogs = callLogs.filter((c) => c.timestamp >= startTs);
     const totalCalls = todayLogs.length;
     const connectedCount = todayLogs.filter((c) => c.durationSeconds > 0).length;
-    const followUpsCount = reminders.filter((r) => !r.completed).length;
+    const followUpsCount = activeUpcomingCallbacks.length;
     const salesCount = todayLogs.filter((c) => c.outcome === 'Sale').length;
     const connectedPct = totalCalls > 0 ? `${Math.round((connectedCount / totalCalls) * 100)}%` : '0%';
 
@@ -86,28 +131,14 @@ export function DashboardScreen({
         noAnswer,
       },
     };
-  }, [callLogs, reminders]);
+  }, [callLogs, activeUpcomingCallbacks]);
 
   const displayCallbacks = useMemo(() => {
-    return reminders
-      .filter((r) => !r.completed)
-      .slice(0, 5)
-      .map((rem, index) => {
-        const contact = contacts.find((c) => c.id === rem.contactId);
-        const name = contact?.name ?? rem.contactName ?? 'Lead Contact';
-        const phone = contact?.phone ?? rem.phone ?? '';
-        const badgeType: 'primary' | 'warning' | 'neutral' =
-          index === 0 ? 'primary' : index === 1 ? 'warning' : 'neutral';
-        return {
-          id: rem.id,
-          name,
-          phone,
-          dueLabel: rem.dueLabel || 'Upcoming',
-          badgeType,
-          initials: getInitials(name),
-        };
-      });
-  }, [reminders, contacts]);
+    return activeUpcomingCallbacks.slice(0, 5).map((item, index) => ({
+      ...item,
+      badgeType: (index === 0 ? 'primary' : index === 1 ? 'warning' : 'neutral') as CallbackItem['badgeType'],
+    }));
+  }, [activeUpcomingCallbacks]);
 
   const donutSlices = useMemo(() => {
     const total = metrics.outcomes.totalLogged;
@@ -410,9 +441,24 @@ export function DashboardScreen({
           ...typo.monoSm,
           color: colors.onSurfaceVariant,
         },
+        callbackActionsRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        },
+        doneActionBtn: {
+          width: 38,
+          height: 38,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.surfaceContainer,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
         callActionBtn: {
-          width: 44,
-          height: 44,
+          width: 38,
+          height: 38,
           borderRadius: RADII.full,
           backgroundColor: colors.primary,
           alignItems: 'center',
@@ -503,7 +549,7 @@ export function DashboardScreen({
       <AmbientCanvas isDark={isDark} />
 
       <AppHeader
-        title="VeloCall"
+        title="LeadCare"
         showLogo
         showSyncedBadge
       />
@@ -554,7 +600,7 @@ export function DashboardScreen({
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Upcoming Callbacks</Text>
             <Pressable
-              onPress={() => onNavigateTab('Calls')}
+              onPress={() => onNavigateTab('Callbacks')}
               accessibilityRole="button"
               accessibilityLabel="See all callbacks"
             >
@@ -644,22 +690,40 @@ export function DashboardScreen({
                       </View>
                     </View>
 
-                    <Pressable
-                      onPress={() =>
-                        onStartCall({
-                          phone: cb.phone,
-                          contactName: cb.name,
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Call ${cb.name} now`}
-                      style={({ pressed }) => [
-                        styles.callActionBtn,
-                        pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-                      ]}
-                    >
-                      <Phone size={20} color={colors.onPrimary} fill={colors.onPrimary} />
-                    </Pressable>
+                    <View style={styles.callbackActionsRow}>
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          completeReminder(cb.id);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Mark callback for ${cb.name} done`}
+                        hitSlop={6}
+                        style={({ pressed }) => [
+                          styles.doneActionBtn,
+                          pressed && { backgroundColor: colors.successContainer },
+                        ]}
+                      >
+                        <Check size={16} color={colors.primary} />
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() =>
+                          onStartCall({
+                            phone: cb.phone,
+                            contactName: cb.name,
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Call ${cb.name} now`}
+                        style={({ pressed }) => [
+                          styles.callActionBtn,
+                          pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+                        ]}
+                      >
+                        <Phone size={18} color={colors.onPrimary} fill={colors.onPrimary} />
+                      </Pressable>
+                    </View>
                   </Pressable>
                 );
               })}

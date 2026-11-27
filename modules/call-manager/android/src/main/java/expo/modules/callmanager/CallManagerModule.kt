@@ -9,10 +9,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
@@ -136,7 +138,7 @@ class CallManagerModule : Module() {
         "CALL_PHONE" to hasPermission(ctx, Manifest.permission.CALL_PHONE),
         "READ_PHONE_STATE" to hasPermission(ctx, Manifest.permission.READ_PHONE_STATE),
         "READ_CALL_LOG" to hasPermission(ctx, Manifest.permission.READ_CALL_LOG),
-        "READ_CONTACTS" to hasPermission(ctx, Manifest.permission.READ_CONTACTS),
+        "READ_CONTACTS" to true,
         "RECORD_AUDIO" to hasPermission(ctx, Manifest.permission.RECORD_AUDIO),
         "POST_NOTIFICATIONS" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
           hasPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
@@ -256,17 +258,46 @@ class CallManagerModule : Module() {
 
     AsyncFunction("getDeviceContacts") { limit: Int?, promise: Promise ->
       val ctx = reactContext
-      if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) {
-        promise.resolve(emptyList<Map<String, Any?>>())
-        return@AsyncFunction
-      }
-
       try {
         val results = queryDeviceContacts(ctx, (limit ?: 1000).coerceIn(1, 5000))
-        promise.resolve(results)
+        if (results.isNotEmpty()) {
+          promise.resolve(results)
+          return@AsyncFunction
+        }
       } catch (e: Exception) {
-        Log.w(TAG, "Error querying device contacts: ${e.message}")
+        Log.w(TAG, "Direct contact query skipped (READ_CONTACTS not required): ${e.message}")
+      }
+
+      // Fallback: extract unique callers from device call logs without needing contact permission
+      try {
+        val callLogs = queryDeviceCallLogs(ctx, (limit ?: 500).coerceIn(1, 1000))
+        val seen = mutableSetOf<String>()
+        val fromLogs = mutableListOf<Map<String, Any?>>()
+        for (log in callLogs) {
+          val num = log["phoneNumber"] as? String ?: continue
+          val clean = num.replace(Regex("\\D"), "")
+          if (clean.length >= 7 && !seen.contains(clean)) {
+            seen.add(clean)
+            val name = (log["cachedName"] as? String)?.takeIf { it.isNotBlank() } ?: num
+            fromLogs.add(mapOf("name" to name, "phone" to num))
+          }
+        }
+        promise.resolve(fromLogs)
+      } catch (e2: Exception) {
+        Log.w(TAG, "Error importing callers from call logs: ${e2.message}")
         promise.resolve(emptyList<Map<String, Any?>>())
+      }
+    }
+
+    AsyncFunction("findDeviceRecording") { phoneNumber: String, callTimestampMs: Double?, promise: Promise ->
+      val ctx = reactContext
+      try {
+        val ts = if (callTimestampMs != null && callTimestampMs > 0) callTimestampMs.toLong() else System.currentTimeMillis()
+        val path = findMatchingPhoneRecording(ctx, phoneNumber, ts)
+        promise.resolve(path)
+      } catch (e: Exception) {
+        Log.w(TAG, "Error finding device recording: ${e.message}")
+        promise.resolve(null)
       }
     }
 
@@ -434,33 +465,7 @@ class CallManagerModule : Module() {
         activePhoneNumber = resolvedPhone
         activeDirection = if (hadRinging) "incoming" else "outgoing"
         callStartTimeMs = System.currentTimeMillis()
-
-        val ctx = appContext.reactContext
-        if (ctx != null) {
-          try {
-            val normalized = normalizeDigits(resolvedPhone)
-            val hasMic = hasPermission(ctx, Manifest.permission.RECORD_AUDIO)
-            val targetFile = if (hasMic) CallRecordingService.buildTargetFile(ctx, normalized, callStartTimeMs) else null
-            currentRecordingPath = targetFile?.absolutePath
-            val serviceIntent = Intent(ctx, CallRecordingService::class.java).apply {
-              action = CallRecordingService.ACTION_START_RECORDING
-              if (targetFile != null) {
-                putExtra(CallRecordingService.EXTRA_OUTPUT_PATH, targetFile.absolutePath)
-              }
-              putExtra(CallRecordingService.EXTRA_PHONE_NUMBER, resolvedPhone)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-              ContextCompat.startForegroundService(ctx, serviceIntent)
-            } else {
-              ctx.startService(serviceIntent)
-            }
-          } catch (e: Exception) {
-            Log.w(TAG, "Could not start CallRecordingService on offhook: ${e.message}", e)
-            currentRecordingPath = null
-          }
-        } else {
-          currentRecordingPath = null
-        }
+        currentRecordingPath = null
 
         sendEvent(
           "onCallStarted",
@@ -468,7 +473,7 @@ class CallManagerModule : Module() {
             "phoneNumber" to resolvedPhone,
             "direction" to activeDirection,
             "startTime" to callStartTimeMs.toDouble(),
-            "recordingPath" to currentRecordingPath
+            "recordingPath" to null
           )
         )
       }
@@ -491,10 +496,10 @@ class CallManagerModule : Module() {
         }
         val finalDirection = if (!wasOffhook && wasRinging) "missed" else activeDirection
 
-        val validRecordingPath = currentRecordingPath?.let { path ->
-          val file = File(path)
-          if (file.exists() && file.length() > 0L) path else null
-        }
+        // Discover call recording produced by native phone dialer (Samsung etc.)
+        val validRecordingPath = if (ctx != null && durationSeconds > 0) {
+          findMatchingPhoneRecording(ctx, resolvedPhone, callStartTimeMs, endTime)
+        } else null
 
         sendEvent(
           "onCallEnded",
@@ -551,14 +556,6 @@ class CallManagerModule : Module() {
   }
 
   private fun queryDeviceCallLogs(ctx: Context, limit: Int): List<Map<String, Any?>> {
-    val recordingsDir = File(ctx.filesDir, "recordings")
-    val recordingFiles = if (recordingsDir.exists()) {
-      recordingsDir.listFiles { f -> f.isFile && f.extension == "m4a" && f.length() > 0L }?.toList()
-        ?: emptyList()
-    } else {
-      emptyList()
-    }
-
     val list = mutableListOf<Map<String, Any?>>()
     val projection = arrayOf(
       CallLog.Calls._ID,
@@ -599,7 +596,9 @@ class CallManagerModule : Module() {
           else -> "outgoing"
         }
 
-        val matchingRecording = findMatchingRecording(recordingFiles, number, timestamp)
+        val matchingRecording = if (duration > 0) {
+          findMatchingPhoneRecording(ctx, number, timestamp, timestamp + (duration * 1000L))
+        } else null
 
         list.add(
           mapOf(
@@ -665,36 +664,98 @@ class CallManagerModule : Module() {
     return list
   }
 
-  private fun findMatchingRecording(
-    files: List<File>,
+  private fun findMatchingPhoneRecording(
+    ctx: Context,
     phoneNumber: String,
-    callTimestampMs: Long
+    callStartTimeMs: Long,
+    callEndTimeMs: Long = System.currentTimeMillis()
   ): String? {
-    if (files.isEmpty() || callTimestampMs <= 0L) return null
     val norm = normalizeDigits(phoneNumber)
     val suffix = if (norm.length > 7) norm.takeLast(10) else norm
+    val startTime = if (callStartTimeMs > 0L) callStartTimeMs else callEndTimeMs - 60_000L
 
-    var bestMatch: File? = null
-    var bestDelta = Long.MAX_VALUE
+    // 1. Query MediaStore Audio
+    try {
+      val projection = arrayOf(
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.DATA,
+        MediaStore.Audio.Media.DISPLAY_NAME,
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.DATE_MODIFIED
+      )
+      val minDateSec = (startTime - 180_000L) / 1000L
+      val maxDateSec = (callEndTimeMs + 180_000L) / 1000L
+      val selection = "${MediaStore.Audio.Media.DATE_MODIFIED} >= ? AND ${MediaStore.Audio.Media.DATE_MODIFIED} <= ?"
+      val selectionArgs = arrayOf(minDateSec.toString(), maxDateSec.toString())
 
-    for (file in files) {
-      val stem = file.nameWithoutExtension
-      val parts = stem.split("_")
-      if (parts.size < 2) continue
-      val filePhone = parts[0]
-      val fileTs = parts.last().toLongOrNull() ?: continue
+      val cursor = ctx.contentResolver.query(
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        selection,
+        selectionArgs,
+        "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
+      )
 
-      val phoneMatches = suffix.isNotEmpty() &&
-        (filePhone == norm || filePhone.endsWith(suffix) || norm.endsWith(filePhone))
-      if (!phoneMatches) continue
+      cursor?.use { c ->
+        val dataIdx = c.getColumnIndex(MediaStore.Audio.Media.DATA)
+        val nameIdx = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
+        val titleIdx = c.getColumnIndex(MediaStore.Audio.Media.TITLE)
 
-      val delta = abs(fileTs - callTimestampMs)
-      // Recording starts shortly after call initiation (within 90 seconds window)
-      if (delta <= 90_000L && delta < bestDelta) {
-        bestDelta = delta
-        bestMatch = file
+        while (c.moveToNext()) {
+          val path = if (dataIdx >= 0) c.getString(dataIdx) else null
+          val name = if (nameIdx >= 0) c.getString(nameIdx) else ""
+          val title = if (titleIdx >= 0) c.getString(titleIdx) else ""
+          val combined = "${name.orEmpty()} ${title.orEmpty()} ${path.orEmpty()}"
+
+          if (suffix.isNotEmpty() && combined.contains(suffix)) {
+            if (path != null && File(path).exists() && File(path).length() > 0L) {
+              return path
+            }
+          }
+          if (combined.contains("Call", ignoreCase = true) || combined.contains("Recordings/Call", ignoreCase = true)) {
+            if (path != null && File(path).exists() && File(path).length() > 0L) {
+              return path
+            }
+          }
+        }
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "Error querying MediaStore for recordings: ${e.message}")
+    }
+
+    // 2. Scan standard device recording directories
+    val candidateDirs = listOf(
+      File(Environment.getExternalStorageDirectory(), "Recordings/Call"),
+      File(Environment.getExternalStorageDirectory(), "Recordings"),
+      File(Environment.getExternalStorageDirectory(), "Call"),
+      File(Environment.getExternalStorageDirectory(), "Music/Recordings/Call"),
+      File(Environment.getExternalStorageDirectory(), "Voice Recorder"),
+      File(Environment.getExternalStorageDirectory(), "Sounds"),
+      File(ctx.filesDir, "recordings")
+    )
+
+    val validExtensions = setOf("m4a", "mp3", "amr", "3gp", "aac", "wav", "ogg")
+
+    for (dir in candidateDirs) {
+      if (!dir.exists() || !dir.isDirectory) continue
+      val files = dir.listFiles { f ->
+        f.isFile && f.length() > 0L && validExtensions.contains(f.extension.lowercase())
+      } ?: continue
+
+      for (file in files) {
+        val name = file.name
+        if (suffix.isNotEmpty() && normalizeDigits(name).contains(suffix)) {
+          return file.absolutePath
+        }
+        val lastMod = file.lastModified()
+        if (abs(lastMod - callEndTimeMs) <= 180_000L || abs(lastMod - startTime) <= 180_000L) {
+          if (name.contains("Call", ignoreCase = true) || dir.name.contains("Call", ignoreCase = true)) {
+            return file.absolutePath
+          }
+        }
       }
     }
-    return bestMatch?.absolutePath
+
+    return null
   }
 }

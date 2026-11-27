@@ -43,6 +43,8 @@ interface CallLogRow {
   call_notes: string;
   tags_json: string;
   reminder_label: string | null;
+  reminder_completed?: number | null;
+  reminder_id?: string | null;
 }
 
 interface ReminderRow {
@@ -57,6 +59,7 @@ interface ReminderRow {
   note: string;
   completed: number;
   created_at: number;
+  call_log_id?: string | null;
 }
 
 function safeJsonArray<T>(raw: string | null, fallback: T[]): T[] {
@@ -102,12 +105,15 @@ function mapCallLog(row: CallLogRow): CallLog {
     callNotes: row.call_notes,
     tags: safeJsonArray<string>(row.tags_json, []),
     reminderLabel: row.reminder_label ?? undefined,
+    reminderCompleted: row.reminder_completed === 1,
+    reminderId: row.reminder_id ?? undefined,
   };
 }
 
 function mapReminder(row: ReminderRow): CallbackReminder {
   return {
     id: row.id,
+    callLogId: row.call_log_id ?? undefined,
     contactId: row.contact_id,
     contactName: row.contact_name,
     phone: row.phone,
@@ -158,7 +164,9 @@ export async function initDatabase(): Promise<{
         note TEXT NOT NULL DEFAULT '',
         call_notes TEXT NOT NULL DEFAULT '',
         tags_json TEXT NOT NULL DEFAULT '[]',
-        reminder_label TEXT
+        reminder_label TEXT,
+        reminder_completed INTEGER NOT NULL DEFAULT 0,
+        reminder_id TEXT
       );
       CREATE TABLE IF NOT EXISTS reminders (
         id TEXT PRIMARY KEY NOT NULL,
@@ -171,7 +179,8 @@ export async function initDatabase(): Promise<{
         remind_ten_min_before INTEGER NOT NULL DEFAULT 0,
         note TEXT NOT NULL DEFAULT '',
         completed INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        call_log_id TEXT
       );
       CREATE TABLE IF NOT EXISTS app_preferences (
         key TEXT PRIMARY KEY NOT NULL,
@@ -179,9 +188,27 @@ export async function initDatabase(): Promise<{
       );
     `);
 
-    // Safe migration for existing Phase 1 databases
+    // Safe migration for existing databases
     try {
       await db.execAsync('ALTER TABLE call_logs ADD COLUMN recording_path TEXT');
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db.execAsync('ALTER TABLE call_logs ADD COLUMN reminder_completed INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db.execAsync('ALTER TABLE call_logs ADD COLUMN reminder_id TEXT');
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db.execAsync('ALTER TABLE reminders ADD COLUMN call_log_id TEXT');
     } catch {
       // Column already exists
     }
@@ -200,7 +227,7 @@ export async function initDatabase(): Promise<{
     const [contactRows, callRows, reminderRows] = await Promise.all([
       db.getAllAsync<ContactRow>('SELECT * FROM contacts ORDER BY updated_at DESC'),
       db.getAllAsync<CallLogRow>('SELECT * FROM call_logs ORDER BY timestamp DESC'),
-      db.getAllAsync<ReminderRow>('SELECT * FROM reminders WHERE completed = 0 ORDER BY due_at ASC'),
+      db.getAllAsync<ReminderRow>('SELECT * FROM reminders ORDER BY due_at ASC'),
     ]);
 
     return {
@@ -239,8 +266,8 @@ async function insertContactRow(db: SQLite.SQLiteDatabase, c: Contact): Promise<
 
 async function insertCallLogRow(db: SQLite.SQLiteDatabase, log: CallLog): Promise<void> {
   await db.runAsync(
-    `INSERT OR REPLACE INTO call_logs (id, contact_id, contact_name, phone, direction, outcome, duration_seconds, timestamp, has_recording, recording_duration_seconds, recording_path, waveform_json, note, call_notes, tags_json, reminder_label)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO call_logs (id, contact_id, contact_name, phone, direction, outcome, duration_seconds, timestamp, has_recording, recording_duration_seconds, recording_path, waveform_json, note, call_notes, tags_json, reminder_label, reminder_completed, reminder_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       log.id,
       log.contactId,
@@ -258,14 +285,16 @@ async function insertCallLogRow(db: SQLite.SQLiteDatabase, log: CallLog): Promis
       log.callNotes,
       JSON.stringify(log.tags),
       log.reminderLabel ?? null,
+      log.reminderCompleted ? 1 : 0,
+      log.reminderId ?? null,
     ],
   );
 }
 
 async function insertReminderRow(db: SQLite.SQLiteDatabase, rem: CallbackReminder): Promise<void> {
   await db.runAsync(
-    `INSERT OR REPLACE INTO reminders (id, contact_id, contact_name, phone, due_label, due_at, is_urgent, remind_ten_min_before, note, completed, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO reminders (id, contact_id, contact_name, phone, due_label, due_at, is_urgent, remind_ten_min_before, note, completed, created_at, call_log_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       rem.id,
       rem.contactId,
@@ -278,6 +307,7 @@ async function insertReminderRow(db: SQLite.SQLiteDatabase, rem: CallbackReminde
       rem.note,
       rem.completed ? 1 : 0,
       rem.createdAt,
+      rem.callLogId ?? null,
     ],
   );
 }
@@ -300,6 +330,21 @@ export async function persistCallLog(log: CallLog): Promise<void> {
   }
 }
 
+export async function persistCallLogReminderCompleted(
+  id: string,
+  completed: boolean,
+): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE call_logs SET reminder_completed = ? WHERE id = ?', [
+      completed ? 1 : 0,
+      id,
+    ]);
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistCallLogReminderCompleted skipped:', error);
+  }
+}
+
 export async function persistReminder(rem: CallbackReminder): Promise<void> {
   try {
     const db = await getDatabase();
@@ -315,6 +360,39 @@ export async function persistReminderCompleted(id: string): Promise<void> {
     await db.runAsync('UPDATE reminders SET completed = 1 WHERE id = ?', [id]);
   } catch (error) {
     console.warn('[LeadCare SQLite] persistReminderCompleted skipped:', error);
+  }
+}
+
+export async function persistReminderCompletion(
+  id: string,
+  completed: boolean,
+): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE reminders SET completed = ? WHERE id = ?', [
+      completed ? 1 : 0,
+      id,
+    ]);
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistReminderCompletion skipped:', error);
+  }
+}
+
+export async function persistRemindersCompletionByPhone(
+  phone: string,
+  completed: boolean,
+): Promise<void> {
+  try {
+    const clean = phone.replace(/\D/g, '');
+    if (!clean || clean.length < 7) return; // Strict guard: never perform wildcard updates on short/blank numbers
+    const suffix = clean.length > 10 ? clean.slice(-10) : clean;
+    const db = await getDatabase();
+    await db.runAsync(
+      'UPDATE reminders SET completed = ? WHERE phone = ? OR phone LIKE ?',
+      [completed ? 1 : 0, phone, `%${suffix}`],
+    );
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistRemindersCompletionByPhone skipped:', error);
   }
 }
 

@@ -64,24 +64,6 @@ export function ContactsListScreen({
     if (importing) return;
     try {
       setImporting(true);
-      if (Platform.OS === 'android') {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
-          {
-            title: 'Contacts Permission',
-            message: 'LeadCare needs access to your contacts to import them.',
-            buttonPositive: 'Allow',
-            buttonNegative: 'Cancel',
-          },
-        );
-        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-          Alert.alert(
-            'Permission Required',
-            'Contact permission is needed to import contacts from your phone.',
-          );
-          return;
-        }
-      }
       const result = await importDeviceContacts(1000);
       Alert.alert(
         'Import Complete',
@@ -89,7 +71,7 @@ export function ContactsListScreen({
           ? `Successfully imported ${result.imported} contact(s) from your phone.`
           : result.total > 0
           ? `All ${result.total} contact(s) from your phone are already imported.`
-          : 'No contacts found on this device to import.',
+          : 'No contacts found to import.',
       );
     } catch (err: any) {
       Alert.alert('Import Failed', err?.message || 'Could not import contacts from phone.');

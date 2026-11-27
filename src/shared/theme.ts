@@ -324,7 +324,7 @@ export const leadcareThemes: ThemeDefinition[] = [
 export const veloThemes: ThemeDefinition[] = leadcareThemes;
 
 export interface ThemeCatalogItem {
-  id: 'leadcare' | 'velocall' | 'sky-mist' | 'emerald-mint' | 'rose-quartz';
+  id: 'leadcare' | 'sky-mist' | 'emerald-mint' | 'rose-quartz';
   label: string;
   subtitle: string;
   swatchPrimary: string;

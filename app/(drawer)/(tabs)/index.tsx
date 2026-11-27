@@ -9,13 +9,16 @@ export default function DashboardRoute() {
   const r = useResponsive();
   const startCall = useCrmStore((s) => s.startCall);
 
-  const handleNavigateTab = (tab: 'Dashboard' | 'Calls' | 'Dialer' | 'Contacts') => {
+  const handleNavigateTab = (tab: 'Dashboard' | 'Calls' | 'Dialer' | 'Contacts' | 'Callbacks') => {
     switch (tab) {
       case 'Dashboard':
         router.navigate('/');
         break;
       case 'Calls':
         router.navigate('/calls');
+        break;
+      case 'Callbacks':
+        router.navigate('/callbacks');
         break;
       case 'Dialer':
         router.navigate('/dialer');

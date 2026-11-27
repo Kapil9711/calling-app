@@ -175,9 +175,9 @@ export function PermissionsGuardModal({
                 <ShieldAlert size={20} color={colors.onPrimaryContainer} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.title}>Android Call Permissions</Text>
+                <Text style={styles.title}>LeadCare Permissions</Text>
                 <Text style={styles.subtitle}>
-                  {missingCount} {missingCount === 1 ? 'permission' : 'permissions'} required for calling & recording
+                  {missingCount} {missingCount === 1 ? 'permission' : 'permissions'} required for LeadCare calling & CRM
                 </Text>
               </View>
             </View>

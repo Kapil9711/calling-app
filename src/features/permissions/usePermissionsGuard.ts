@@ -20,7 +20,7 @@ const DEFAULT_STATUS: PermissionStatusMap = {
   CALL_PHONE: Platform.OS !== 'android',
   READ_PHONE_STATE: Platform.OS !== 'android',
   READ_CALL_LOG: Platform.OS !== 'android',
-  READ_CONTACTS: Platform.OS !== 'android',
+  READ_CONTACTS: true,
   RECORD_AUDIO: Platform.OS !== 'android',
   POST_NOTIFICATIONS: Platform.OS !== 'android',
   SYSTEM_ALERT_WINDOW: Platform.OS !== 'android',
@@ -43,7 +43,7 @@ export function usePermissionsGuard() {
         CALL_PHONE: nativeStatus.CALL_PHONE ?? false,
         READ_PHONE_STATE: nativeStatus.READ_PHONE_STATE ?? false,
         READ_CALL_LOG: nativeStatus.READ_CALL_LOG ?? false,
-        READ_CONTACTS: nativeStatus.READ_CONTACTS ?? false,
+        READ_CONTACTS: true,
         RECORD_AUDIO: nativeStatus.RECORD_AUDIO ?? false,
         POST_NOTIFICATIONS: nativeStatus.POST_NOTIFICATIONS ?? false,
         SYSTEM_ALERT_WINDOW: nativeStatus.SYSTEM_ALERT_WINDOW ?? false,
@@ -53,18 +53,14 @@ export function usePermissionsGuard() {
       if (nextStatus.READ_PHONE_STATE) {
         CallManager.startCallStateListener();
       }
-      if (nextStatus.READ_CONTACTS) {
-        void useCrmStore.getState().importDeviceContacts();
-      }
       return nextStatus;
     }
 
-    const [callPhone, phoneState, callLog, contacts, recordAudio, notifications] =
+    const [callPhone, phoneState, callLog, recordAudio, notifications] =
       await Promise.all([
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CALL_PHONE),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALL_LOG),
-        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO),
         Number(Platform.Version) >= 33
           ? PermissionsAndroid.check(
@@ -77,16 +73,13 @@ export function usePermissionsGuard() {
       CALL_PHONE: callPhone,
       READ_PHONE_STATE: phoneState,
       READ_CALL_LOG: callLog,
-      READ_CONTACTS: contacts,
+      READ_CONTACTS: true,
       RECORD_AUDIO: recordAudio,
       POST_NOTIFICATIONS: notifications,
       SYSTEM_ALERT_WINDOW: true,
     };
     setStatus(next);
     setCheckedOnce(true);
-    if (contacts) {
-      void useCrmStore.getState().importDeviceContacts();
-    }
     return next;
   }, []);
 
@@ -115,7 +108,6 @@ export function usePermissionsGuard() {
       PermissionsAndroid.PERMISSIONS.CALL_PHONE,
       PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
       PermissionsAndroid.PERMISSIONS.READ_CALL_LOG,
-      PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
     ];
     if (Number(Platform.Version) >= 33) {
@@ -126,9 +118,6 @@ export function usePermissionsGuard() {
     const updated = await refreshStatus();
     if (updated.READ_PHONE_STATE) {
       CallManager.startCallStateListener();
-    }
-    if (updated.READ_CONTACTS) {
-      void useCrmStore.getState().importDeviceContacts();
     }
     // If overlay permission is missing, launch overlay settings so user can enable it
     if (!updated.SYSTEM_ALERT_WINDOW) {
@@ -169,12 +158,6 @@ export function usePermissionsGuard() {
       title: 'Device Call Logs',
       description: 'Sync incoming, outgoing, and missed calls into Call Logs',
       granted: status.READ_CALL_LOG,
-    },
-    {
-      key: 'READ_CONTACTS',
-      title: 'Device Contacts',
-      description: 'Auto-import device contacts for instant caller ID and fast search',
-      granted: status.READ_CONTACTS ?? false,
     },
     {
       key: 'RECORD_AUDIO',

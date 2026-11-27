@@ -11,9 +11,10 @@ import {
 import {
   initDatabase,
   persistCallLog,
+  persistCallLogReminderCompleted,
   persistContact,
   persistReminder,
-  persistReminderCompleted,
+  persistReminderCompletion,
 } from '../storage/database';
 import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from '../storage/seedData';
 import {
@@ -22,7 +23,10 @@ import {
   CallStartedEvent,
   DeviceCallLogEntry,
 } from '../../modules/callManager';
-import { scheduleCallbackNotifications } from '../services/notifications';
+import {
+  cancelCallbackNotifications,
+  scheduleCallbackNotifications,
+} from '../services/notifications';
 import {
   generateWaveformBars,
   normalizeDigits,
@@ -66,8 +70,11 @@ interface CrmState {
     notes?: string;
   }) => Contact;
   completeReminder: (id: string) => void;
+  toggleReminderCompleted: (id: string) => void;
+  toggleCallLogDone: (callLogId: string) => void;
   setSelectedCallIdForTablet: (id: string | null) => void;
   importDeviceContacts: (limit?: number) => Promise<{ imported: number; total: number }>;
+  linkRecordingToCallLog: (callLogId: string, recordingPath: string) => void;
 }
 
 function makeId(prefix: string): string {
@@ -124,12 +131,30 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     const data = await initDatabase();
     set((state) => {
       const merged = mergeCallLogs(data.callLogs, [], data.contacts);
+      const reconciledReminders = [...data.reminders];
+      for (const log of data.callLogs) {
+        if (log.reminderId) {
+          const rem = reconciledReminders.find((r) => r.id === log.reminderId);
+          if (rem && !rem.callLogId) rem.callLogId = log.id;
+        } else if (log.reminderLabel) {
+          const rem = reconciledReminders.find(
+            (r) =>
+              r.callLogId === log.id ||
+              (r.contactId && log.contactId && r.contactId === log.contactId && phonesMatch(r.phone, log.phone) && Math.abs(r.createdAt - log.timestamp) < 120_000),
+          );
+          if (rem) {
+            log.reminderId = rem.id;
+            if (!rem.callLogId) rem.callLogId = log.id;
+          }
+        }
+      }
+
       return {
         hydrated: true,
         contacts: data.contacts,
         savedCallLogs: data.callLogs,
         callLogs: merged,
-        reminders: data.reminders,
+        reminders: reconciledReminders,
         selectedCallIdForTablet: state.selectedCallIdForTablet ?? merged[0]?.id ?? null,
       };
     });
@@ -250,6 +275,27 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     set({ activeCall: null, pendingDisposition: pending });
     void get().syncDeviceCallLogs(50);
+
+    // Auto-scan for native phone dialer recording (Samsung, MediaStore) if call was connected
+    if (!pending.recordingPath && CallManager.isAvailable() && pending.durationSeconds > 0) {
+      setTimeout(async () => {
+        try {
+          const found = await CallManager.findDeviceRecording(pending.phone, pending.timestamp);
+          if (found) {
+            set((state) =>
+              state.pendingDisposition && state.pendingDisposition.phone === pending.phone
+                ? {
+                    pendingDisposition: {
+                      ...state.pendingDisposition,
+                      recordingPath: found,
+                    },
+                  }
+                : state,
+            );
+          }
+        } catch (_e) {}
+      }, 1200);
+    }
     return pending;
   },
 
@@ -350,37 +396,17 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       : undefined;
 
     const resolvedRecordingPath =
-      existingLog?.recordingPath ?? pending.recordingPath ?? null;
+      payload.recordingPath ?? existingLog?.recordingPath ?? pending.recordingPath ?? null;
 
-    const savedLog: CallLog = {
-      id: logId,
-      contactId: existingContact.id,
-      contactName: existingContact.name,
-      phone: existingContact.phone,
-      direction: existingLog?.direction ?? pending.direction,
-      outcome: payload.outcome,
-      durationSeconds: existingLog?.durationSeconds ?? pending.durationSeconds,
-      timestamp: existingLog?.timestamp ?? pending.timestamp,
-      hasRecording:
-        Boolean(resolvedRecordingPath) ||
-        (existingLog?.hasRecording ?? pending.durationSeconds > 0),
-      recordingDurationSeconds:
-        existingLog?.recordingDurationSeconds ?? pending.durationSeconds,
-      recordingPath: resolvedRecordingPath,
-      waveformBars:
-        existingLog?.waveformBars && existingLog.waveformBars.length > 0
-          ? existingLog.waveformBars
-          : generateWaveformBars(logId),
-      note: payload.note.trim(),
-      callNotes: payload.callNotes.trim() || payload.note.trim(),
-      tags: payload.tags,
-      reminderLabel: reminderSchedule?.dueLabel,
-    };
-
+    let reminderId = existingLog?.reminderId;
     let newReminder: CallbackReminder | null = null;
     if (payload.remindCallback && reminderSchedule) {
+      if (!reminderId) {
+        reminderId = makeId('rem');
+      }
       newReminder = {
-        id: makeId('rem'),
+        id: reminderId,
+        callLogId: logId,
         contactId: existingContact.id,
         contactName: existingContact.name,
         phone: existingContact.phone,
@@ -394,6 +420,32 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       };
     }
 
+    const savedLog: CallLog = {
+      id: logId,
+      contactId: existingContact.id,
+      contactName: existingContact.name,
+      phone: existingContact.phone,
+      direction: existingLog?.direction ?? pending.direction,
+      outcome: payload.outcome,
+      durationSeconds: existingLog?.durationSeconds ?? pending.durationSeconds,
+      timestamp: existingLog?.timestamp ?? pending.timestamp,
+      hasRecording: Boolean(resolvedRecordingPath),
+      recordingDurationSeconds: Boolean(resolvedRecordingPath)
+        ? (existingLog?.recordingDurationSeconds ?? pending.durationSeconds)
+        : 0,
+      recordingPath: resolvedRecordingPath,
+      waveformBars:
+        existingLog?.waveformBars && existingLog.waveformBars.length > 0
+          ? existingLog.waveformBars
+          : generateWaveformBars(logId),
+      note: payload.note.trim(),
+      callNotes: payload.callNotes.trim() || payload.note.trim(),
+      tags: payload.tags,
+      reminderLabel: reminderSchedule?.dueLabel,
+      reminderCompleted: false,
+      reminderId: newReminder ? reminderId : undefined,
+    };
+
     set((state) => {
       const contactExists = state.contacts.some((c) => c.id === existingContact!.id);
       const nextContacts = contactExists
@@ -406,9 +458,13 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         : [savedLog, ...state.savedCallLogs];
 
       const merged = mergeCallLogs(nextSaved, [], nextContacts);
-      const nextReminders = newReminder
-        ? [newReminder, ...state.reminders]
-        : state.reminders;
+      let nextReminders = state.reminders;
+      if (newReminder) {
+        const exists = nextReminders.some((r) => r.id === newReminder!.id);
+        nextReminders = exists
+          ? nextReminders.map((r) => (r.id === newReminder!.id ? newReminder! : r))
+          : [newReminder, ...nextReminders];
+      }
 
       return {
         contacts: nextContacts,
@@ -520,21 +576,180 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   },
 
   completeReminder: (id) => {
+    // Check if id is a synthetic log-rem-* ID or callLog ID
+    if (id.startsWith('log-rem-') || id.startsWith('log-')) {
+      const callLogId = id.replace(/^(log-rem-|log-)/, '');
+      const targetLog = get().callLogs.find((l) => l.id === callLogId);
+      if (!targetLog) return;
+
+      const linkedRemId = targetLog.reminderId;
+      set((state) => ({
+        savedCallLogs: state.savedCallLogs.map((l) =>
+          l.id === callLogId ? { ...l, reminderCompleted: true } : l,
+        ),
+        callLogs: state.callLogs.map((l) =>
+          l.id === callLogId ? { ...l, reminderCompleted: true } : l,
+        ),
+        reminders: linkedRemId
+          ? state.reminders.map((r) =>
+              r.id === linkedRemId ? { ...r, completed: true } : r,
+            )
+          : state.reminders,
+      }));
+
+      void persistCallLogReminderCompleted(callLogId, true);
+      if (linkedRemId) {
+        void persistReminderCompletion(linkedRemId, true);
+      }
+      void cancelCallbackNotifications(targetLog.phone);
+      return;
+    }
+
+    const targetRem = get().reminders.find((r) => r.id === id);
+    if (!targetRem) {
+      // Fallback: check if id matches a callLog directly
+      const directLog = get().callLogs.find((l) => l.id === id);
+      if (directLog) {
+        get().completeReminder(`log-${directLog.id}`);
+      }
+      return;
+    }
+
+    // Target reminder found. Locate its exact linked call log if one exists.
+    const linkedLogId =
+      targetRem.callLogId ||
+      get().callLogs.find((l) => l.reminderId === targetRem.id)?.id;
+
     set((state) => ({
-      reminders: state.reminders.filter((r) => r.id !== id),
+      reminders: state.reminders.map((r) =>
+        r.id === id ? { ...r, completed: true } : r,
+      ),
+      savedCallLogs: linkedLogId
+        ? state.savedCallLogs.map((l) =>
+            l.id === linkedLogId ? { ...l, reminderCompleted: true } : l,
+          )
+        : state.savedCallLogs,
+      callLogs: linkedLogId
+        ? state.callLogs.map((l) =>
+            l.id === linkedLogId ? { ...l, reminderCompleted: true } : l,
+          )
+        : state.callLogs,
     }));
-    void persistReminderCompleted(id);
+
+    void persistReminderCompletion(id, true);
+    if (linkedLogId) {
+      void persistCallLogReminderCompleted(linkedLogId, true);
+    }
+    void cancelCallbackNotifications(targetRem.phone);
+  },
+
+  toggleReminderCompleted: (id) => {
+    const targetRem = get().reminders.find((r) => r.id === id);
+    if (!targetRem) return;
+    const nextCompleted = !targetRem.completed;
+
+    const linkedLogId =
+      targetRem.callLogId ||
+      get().callLogs.find((l) => l.reminderId === targetRem.id)?.id;
+
+    set((state) => ({
+      reminders: state.reminders.map((r) =>
+        r.id === id ? { ...r, completed: nextCompleted } : r,
+      ),
+      savedCallLogs: linkedLogId
+        ? state.savedCallLogs.map((l) =>
+            l.id === linkedLogId ? { ...l, reminderCompleted: nextCompleted } : l,
+          )
+        : state.savedCallLogs,
+      callLogs: linkedLogId
+        ? state.callLogs.map((l) =>
+            l.id === linkedLogId ? { ...l, reminderCompleted: nextCompleted } : l,
+          )
+        : state.callLogs,
+    }));
+
+    void persistReminderCompletion(id, nextCompleted);
+    if (linkedLogId) {
+      void persistCallLogReminderCompleted(linkedLogId, nextCompleted);
+    }
+    if (nextCompleted) {
+      void cancelCallbackNotifications(targetRem.phone);
+    }
+  },
+
+  toggleCallLogDone: (callLogId) => {
+    const targetLog = get().callLogs.find((l) => l.id === callLogId);
+    if (!targetLog) return;
+    const nextCompleted = !targetLog.reminderCompleted;
+
+    const linkedRemId =
+      targetLog.reminderId ||
+      get().reminders.find((r) => r.callLogId === callLogId)?.id;
+
+    set((state) => ({
+      savedCallLogs: state.savedCallLogs.map((l) =>
+        l.id === callLogId ? { ...l, reminderCompleted: nextCompleted } : l,
+      ),
+      callLogs: state.callLogs.map((l) =>
+        l.id === callLogId ? { ...l, reminderCompleted: nextCompleted } : l,
+      ),
+      reminders: linkedRemId
+        ? state.reminders.map((r) =>
+            r.id === linkedRemId ? { ...r, completed: nextCompleted } : r,
+          )
+        : state.reminders,
+    }));
+
+    void persistCallLogReminderCompleted(callLogId, nextCompleted);
+    if (linkedRemId) {
+      void persistReminderCompletion(linkedRemId, nextCompleted);
+    }
+    if (nextCompleted) {
+      void cancelCallbackNotifications(targetLog.phone);
+    }
   },
 
   setSelectedCallIdForTablet: (id) => {
     set({ selectedCallIdForTablet: id });
   },
 
+  linkRecordingToCallLog: (callLogId, recordingPath) => {
+    set((state) => {
+      const nextSaved = state.savedCallLogs.map((l) =>
+        l.id === callLogId ? { ...l, recordingPath, hasRecording: true } : l,
+      );
+      const nextLogs = state.callLogs.map((l) =>
+        l.id === callLogId ? { ...l, recordingPath, hasRecording: true } : l,
+      );
+      const updated = nextSaved.find((l) => l.id === callLogId);
+      if (updated) {
+        void persistCallLog(updated);
+      }
+      return {
+        savedCallLogs: nextSaved,
+        callLogs: nextLogs,
+      };
+    });
+  },
+
   importDeviceContacts: async (limit = 1000) => {
     if (!CallManager.isAvailable()) {
       return { imported: 0, total: 0 };
     }
-    const rawList = await CallManager.getDeviceContacts(limit);
+    let rawList = await CallManager.getDeviceContacts(limit);
+    if (!rawList || rawList.length === 0) {
+      // Fallback: extract caller entries from call logs without needing READ_CONTACTS permission
+      try {
+        const entries = await CallManager.getDeviceCallLogs(limit);
+        rawList = entries.map((e) => ({
+          id: e.id,
+          name: e.contactName || e.phoneNumber,
+          phone: e.phoneNumber,
+        }));
+      } catch (_e) {
+        rawList = [];
+      }
+    }
     if (!rawList || rawList.length === 0) {
       return { imported: 0, total: 0 };
     }

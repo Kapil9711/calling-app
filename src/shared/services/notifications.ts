@@ -16,10 +16,9 @@ Notifications.setNotificationHandler({
 export async function ensureNotificationChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CALLBACK_CHANNEL_ID, {
-    name: 'Callback Reminders',
+    name: 'LeadCare Callback Reminders',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 200, 250],
-    sound: 'default',
     enableLights: true,
     enableVibrate: true,
     showBadge: true,
@@ -55,9 +54,9 @@ export async function scheduleCallbackNotifications(
 
     const mainId = await Notifications.scheduleNotificationAsync({
       content: {
-        title: `Callback due: ${params.contactName}`,
+        title: `LeadCare Callback: ${params.contactName}`,
         body: params.note || `Follow up with ${params.phone}`,
-        sound: 'default',
+        sound: true,
         priority: Notifications.AndroidNotificationPriority.MAX,
         vibrate: [0, 250, 200, 250],
         data: {
@@ -79,9 +78,9 @@ export async function scheduleCallbackNotifications(
     if (params.remindTenMinBefore && earlyMs > now + 5000) {
       const earlyId = await Notifications.scheduleNotificationAsync({
         content: {
-          title: `Callback in 10 min: ${params.contactName}`,
+          title: `LeadCare (10m): ${params.contactName}`,
           body: params.note || `Prepare for call with ${params.phone}`,
-          sound: 'default',
+          sound: true,
           priority: Notifications.AndroidNotificationPriority.HIGH,
           vibrate: [0, 250, 200, 250],
           data: {
@@ -106,3 +105,25 @@ export async function scheduleCallbackNotifications(
     return [];
   }
 }
+
+export async function cancelCallbackNotifications(phone: string): Promise<void> {
+  try {
+    const clean = phone.replace(/\D/g, '');
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const notif of scheduled) {
+      const notifPhone = (notif.content.data as { phone?: string })?.phone;
+      if (notifPhone) {
+        const notifClean = notifPhone.replace(/\D/g, '');
+        if (
+          (clean.length >= 8 && notifClean.includes(clean)) ||
+          (notifClean.length >= 8 && clean.includes(notifClean))
+        ) {
+          await Notifications.cancelScheduledNotificationAsync(notif.identifier);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[LeadCare Notifications] Failed to cancel notifications:', err);
+  }
+}
+

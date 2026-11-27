@@ -14,7 +14,19 @@ export type OutcomeType =
 
 export type CallDirection = 'outgoing' | 'incoming' | 'missed';
 
-export type CallLogFilter = 'All' | 'Follow-up' | 'Recorded' | 'Missed' | 'Sales';
+export type CallLogFilter =
+  | 'All'
+  | 'Interested'
+  | 'Follow-up'
+  | 'Sale'
+  | 'Not interested'
+  | 'No answer'
+  | 'Busy'
+  | 'Voicemail'
+  | 'Wrong number'
+  | 'DNC'
+  | 'Recorded'
+  | 'Missed';
 
 export type ReminderPreset =
   | 'In 1 hour'
@@ -52,11 +64,14 @@ export interface CallLog {
   callNotes: string;
   tags: string[];
   reminderLabel?: string;
+  reminderCompleted?: boolean;
+  reminderId?: string;
   isDeviceSynced?: boolean;
 }
 
 export interface CallbackReminder {
   id: string;
+  callLogId?: string;
   contactId: string | null;
   contactName: string;
   phone: string;
@@ -107,4 +122,5 @@ export interface DispositionSavePayload {
   contactName: string;
   tags: string[];
   callNotes: string;
+  recordingPath?: string | null;
 }

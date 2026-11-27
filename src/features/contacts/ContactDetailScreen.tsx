@@ -12,6 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
   ArrowLeft,
+  CalendarClock,
+  Check,
   Edit,
   MessageSquare,
   Phone,
@@ -27,6 +29,7 @@ import { ContactFormModal } from '../../shared/components/ContactFormModal';
 import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
 import { getGlassCardStyle, getGlassDockStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
+  formatDuration,
   formatTimelineTimestamp,
   getInitials,
   normalizeDigits,
@@ -358,6 +361,22 @@ export function ContactDetailScreen({
           color: colors.onSurface,
           lineHeight: 22,
         },
+        timelineFollowupBadge: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          borderRadius: RADII.full,
+          backgroundColor: colors.primaryContainer,
+          alignSelf: 'flex-start',
+        },
+        timelineFollowupText: {
+          ...typo.labelSm,
+          color: colors.onPrimaryContainer,
+          fontSize: 11,
+          fontWeight: '700',
+        },
       }),
     [colors, gutters, typo, isDark, r],
   );
@@ -537,20 +556,49 @@ export function ContactDetailScreen({
                           <DirIcon size={16} color={dir.fg} />
                         </View>
                         <Text style={styles.timelineDateText}>
-                          {formatTimelineTimestamp(log.timestamp)}
+                          {formatTimelineTimestamp(log.timestamp)} · {formatDuration(log.durationSeconds)}
                         </Text>
                       </View>
                       <OutcomeBadge outcome={log.outcome} />
                     </View>
 
+                    {log.reminderLabel ? (
+                      <View
+                        style={[
+                          styles.timelineFollowupBadge,
+                          log.reminderCompleted && {
+                            backgroundColor: colors.successContainer,
+                          },
+                        ]}
+                      >
+                        {log.reminderCompleted ? (
+                          <Check size={12} color={colors.onSuccessContainer} />
+                        ) : (
+                          <CalendarClock size={12} color={colors.onPrimaryContainer} />
+                        )}
+                        <Text
+                          style={[
+                            styles.timelineFollowupText,
+                            log.reminderCompleted && {
+                              color: colors.onSuccessContainer,
+                            },
+                          ]}
+                        >
+                          {log.reminderCompleted
+                            ? `Done: ${log.reminderLabel}`
+                            : `Next Scheduled Call: ${log.reminderLabel}`}
+                        </Text>
+                      </View>
+                    ) : null}
+
                     {log.note || log.callNotes ? (
                       <Text style={styles.timelineNote}>{log.note || log.callNotes}</Text>
                     ) : null}
 
-                    {log.hasRecording ? (
+                    {log.hasRecording && log.recordingPath ? (
                       <AudioPlayerCard
                         audioUri={log.recordingPath}
-                        durationSeconds={log.durationSeconds}
+                        durationSeconds={Math.max(1, log.durationSeconds)}
                         waveformBars={log.waveformBars}
                       />
                     ) : null}

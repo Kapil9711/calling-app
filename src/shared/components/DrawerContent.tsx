@@ -5,6 +5,7 @@ import type { DrawerContentComponentProps } from 'expo-router/drawer';
 import { usePathname, useRouter } from 'expo-router';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
+  CalendarClock,
   Grid,
   Headphones,
   LayoutDashboard,
@@ -19,7 +20,7 @@ import { getGutters, getTypography, RADII } from '../theme';
 
 type DrawerRouteItem = {
   label: string;
-  href: '/' | '/calls' | '/dialer' | '/contacts' | '/settings';
+  href: '/' | '/calls' | '/callbacks' | '/dialer' | '/contacts' | '/settings';
   Icon: React.ComponentType<{ size?: number; color?: string }>;
   badge?: number;
 };
@@ -33,12 +34,15 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
 
   const pathname = usePathname();
   const router = useRouter();
-  const remindersCount = useCrmStore((s) => s.reminders.length);
+  const remindersCount = useCrmStore(
+    (s) => s.reminders.filter((r) => !r.completed).length,
+  );
   const callLogsCount = useCrmStore((s) => s.callLogs.length);
 
   const items: DrawerRouteItem[] = [
     { label: 'Dashboard', href: '/', Icon: LayoutDashboard },
     { label: 'Call Logs', href: '/calls', Icon: Phone, badge: callLogsCount },
+    { label: 'Callbacks', href: '/callbacks', Icon: CalendarClock, badge: remindersCount },
     { label: 'Dialer', href: '/dialer', Icon: Grid },
     { label: 'Contacts', href: '/contacts', Icon: Users },
     { label: 'Settings', href: '/settings', Icon: Settings },
@@ -257,6 +261,4 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
     </SafeAreaView>
   );
 }
-
-export const VeloCallDrawerContent = LeadCareDrawerContent;
 
