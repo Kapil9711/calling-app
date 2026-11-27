@@ -14,6 +14,8 @@ import { useCrmStore } from '../../shared/store/useCrmStore';
 import { AppHeader } from '../../shared/components/AppHeader';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
 import { ContactFormModal } from '../../shared/components/ContactFormModal';
+import { PermissionsBanner } from '../permissions/PermissionsBanner';
+import { usePermissionsGuard } from '../permissions/usePermissionsGuard';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import { getInitials, normalizeDigits } from '../../shared/utils/formatters';
 
@@ -54,6 +56,7 @@ export function DialerScreen({
   const gutters = useMemo(() => getGutters(r), [r]);
 
   const contacts = useCrmStore((s) => s.contacts);
+  const { status: permStatus, missingItems, requestAllPermissions } = usePermissionsGuard();
   const [dialValue, setDialValue] = useState(prefillPhone || '+91 70871 804');
   const [addContactOpen, setAddContactOpen] = useState(false);
 
@@ -95,9 +98,12 @@ export function DialerScreen({
     setDialValue('');
   };
 
-  const handleCallPress = () => {
+  const handleCallPress = async () => {
     const target = dialValue.trim();
     if (!target) return;
+    if (!permStatus.CALL_PHONE || !permStatus.READ_PHONE_STATE) {
+      await requestAllPermissions();
+    }
     const exactMatch = matches.length === 1 ? matches[0] : undefined;
     onStartCall({
       phone: exactMatch?.phone ?? target,
@@ -338,6 +344,13 @@ export function DialerScreen({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.searchPane}>
+          <PermissionsBanner
+            missingCount={missingItems.length}
+            onPressFix={() => {
+              void requestAllPermissions();
+            }}
+          />
+
           <View style={styles.inputCard}>
             <TextInput
               value={dialValue}

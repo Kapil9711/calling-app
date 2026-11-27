@@ -17,6 +17,13 @@ import {
 } from '../storage/database';
 import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from '../storage/seedData';
 import {
+  CallEndedEvent,
+  CallManager,
+  CallStartedEvent,
+  DeviceCallLogEntry,
+} from '../../modules/callManager';
+import { scheduleCallbackNotifications } from '../services/notifications';
+import {
   generateWaveformBars,
   normalizeDigits,
   resolveReminderSchedule,
@@ -25,6 +32,8 @@ import {
 interface CrmState {
   hydrated: boolean;
   contacts: Contact[];
+  savedCallLogs: CallLog[];
+  deviceCallLogs: CallLog[];
   callLogs: CallLog[];
   reminders: CallbackReminder[];
   activeCall: ActiveCallSession | null;
@@ -32,9 +41,16 @@ interface CrmState {
   selectedCallIdForTablet: string | null;
 
   hydrate: () => Promise<void>;
+  syncDeviceCallLogs: (limit?: number) => Promise<void>;
   findContactByPhone: (phone: string) => Contact | undefined;
-  startCall: (params: { phone: string; contactId?: string | null; contactName?: string }) => ActiveCallSession;
+  startCall: (params: {
+    phone: string;
+    contactId?: string | null;
+    contactName?: string;
+  }) => ActiveCallSession;
   updateActiveCallQuickNote: (quickNote: string) => void;
+  handleNativeCallStarted: (event: CallStartedEvent) => void;
+  handleNativeCallEnded: (event: CallEndedEvent) => PendingDisposition | null;
   endActiveCall: (durationSeconds: number, wasRecording: boolean) => PendingDisposition | null;
   openDispositionForCall: (callLog: CallLog) => void;
   closeDisposition: () => void;
@@ -57,9 +73,76 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function phoneSuffix(phone: string): string {
+  const digits = normalizeDigits(phone);
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function phonesMatch(a: string, b: string): boolean {
+  const dA = phoneSuffix(a);
+  const dB = phoneSuffix(b);
+  if (!dA || !dB) return false;
+  return dA === dB;
+}
+
+function mergeCallLogs(
+  savedLogs: CallLog[],
+  deviceEntries: DeviceCallLogEntry[],
+  contacts: Contact[],
+): CallLog[] {
+  const mergedSaved = savedLogs.map((l) => ({ ...l }));
+
+  const extraDeviceLogs: CallLog[] = [];
+  for (const entry of deviceEntries) {
+    const existingSaved = mergedSaved.find(
+      (s) =>
+        phonesMatch(s.phone, entry.phoneNumber) &&
+        Math.abs(s.timestamp - entry.timestamp) <= 120_000,
+    );
+
+    if (existingSaved) {
+      if (!existingSaved.recordingPath && entry.recordingPath) {
+        existingSaved.recordingPath = entry.recordingPath;
+        existingSaved.hasRecording = true;
+      }
+      continue;
+    }
+
+    const matchedContact = contacts.find((c) => phonesMatch(c.phone, entry.phoneNumber));
+    const displayName =
+      matchedContact?.name ?? entry.contactName?.trim() ?? entry.phoneNumber;
+
+    extraDeviceLogs.push({
+      id: entry.id,
+      contactId: matchedContact?.id ?? null,
+      contactName: displayName,
+      phone: entry.phoneNumber,
+      direction: entry.direction,
+      outcome:
+        entry.direction === 'missed'
+          ? 'No answer'
+          : matchedContact?.lastOutcome ?? 'Other',
+      durationSeconds: entry.durationSeconds,
+      timestamp: entry.timestamp,
+      hasRecording: Boolean(entry.recordingPath),
+      recordingDurationSeconds: entry.durationSeconds,
+      recordingPath: entry.recordingPath,
+      waveformBars: entry.recordingPath ? generateWaveformBars(entry.id) : [],
+      note: '',
+      callNotes: '',
+      tags: matchedContact?.tags ?? [],
+      isDeviceSynced: true,
+    });
+  }
+
+  return [...mergedSaved, ...extraDeviceLogs].sort((a, b) => b.timestamp - a.timestamp);
+}
+
 export const useCrmStore = create<CrmState>((set, get) => ({
   hydrated: false,
   contacts: SEED_CONTACTS,
+  savedCallLogs: SEED_CALL_LOGS,
+  deviceCallLogs: [],
   callLogs: SEED_CALL_LOGS,
   reminders: SEED_REMINDERS,
   activeCall: null,
@@ -68,23 +151,43 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
   hydrate: async () => {
     const data = await initDatabase();
-    set((state) => ({
-      hydrated: true,
-      contacts: data.contacts,
-      callLogs: data.callLogs,
-      reminders: data.reminders,
-      selectedCallIdForTablet:
-        state.selectedCallIdForTablet ?? data.callLogs[0]?.id ?? null,
-    }));
+    set((state) => {
+      const merged = mergeCallLogs(data.callLogs, [], data.contacts);
+      return {
+        hydrated: true,
+        contacts: data.contacts,
+        savedCallLogs: data.callLogs,
+        callLogs: merged,
+        reminders: data.reminders,
+        selectedCallIdForTablet: state.selectedCallIdForTablet ?? merged[0]?.id ?? null,
+      };
+    });
+    void get().syncDeviceCallLogs(50);
+  },
+
+  syncDeviceCallLogs: async (limit = 50) => {
+    if (!CallManager.isAvailable()) return;
+    const perms = CallManager.getPermissionsStatus();
+    if (!perms.READ_CALL_LOG) return;
+
+    try {
+      const entries = await CallManager.getDeviceCallLogs(limit);
+      set((state) => {
+        const merged = mergeCallLogs(state.savedCallLogs, entries, state.contacts);
+        return {
+          callLogs: merged,
+          selectedCallIdForTablet: state.selectedCallIdForTablet ?? merged[0]?.id ?? null,
+        };
+      });
+    } catch (err) {
+      console.warn('[VeloCall] Device call log sync failed:', err);
+    }
   },
 
   findContactByPhone: (phone) => {
     const digits = normalizeDigits(phone);
     if (!digits) return undefined;
-    return get().contacts.find((c) => {
-      const cDigits = normalizeDigits(c.phone);
-      return cDigits === digits || (digits.length >= 6 && cDigits.endsWith(digits));
-    });
+    return get().contacts.find((c) => phonesMatch(c.phone, phone));
   },
 
   startCall: ({ phone, contactId, contactName }) => {
@@ -92,15 +195,27 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       (contactId ? get().contacts.find((c) => c.id === contactId) : undefined) ??
       get().findContactByPhone(phone);
 
+    const targetPhone = matched?.phone ?? (phone.trim() || '+91 00000 00000');
+    const perms = CallManager.getPermissionsStatus();
+    const canPlaceNative = CallManager.isAvailable() && perms.CALL_PHONE;
+
+    if (canPlaceNative) {
+      void CallManager.makeCall(targetPhone).catch((err) => {
+        console.warn('[VeloCall] Native makeCall failed:', err);
+      });
+    }
+
     const session: ActiveCallSession = {
       id: makeId('session'),
       contactId: matched?.id ?? contactId ?? null,
-      contactName: matched?.name ?? contactName ?? (phone.trim() || 'Unknown Caller'),
-      phone: matched?.phone ?? (phone.trim() || '+91 00000 00000'),
+      contactName: matched?.name ?? contactName ?? targetPhone,
+      phone: targetPhone,
       lastTag: matched?.lastOutcome,
       tags: matched?.tags ?? [],
       startedAt: Date.now(),
       quickNote: '',
+      recordingPath: null,
+      isNativeCall: canPlaceNative,
     };
 
     set({ activeCall: session });
@@ -113,9 +228,67 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     );
   },
 
+  handleNativeCallStarted: (event) => {
+    const matched = get().findContactByPhone(event.phoneNumber);
+    set((state) => {
+      const existing = state.activeCall;
+      const session: ActiveCallSession = {
+        id: existing?.id ?? makeId('session'),
+        contactId: existing?.contactId ?? matched?.id ?? null,
+        contactName:
+          existing?.contactName ??
+          matched?.name ??
+          (event.phoneNumber || 'Unknown Caller'),
+        phone: existing?.phone ?? event.phoneNumber,
+        lastTag: existing?.lastTag ?? matched?.lastOutcome,
+        tags: existing?.tags ?? matched?.tags ?? [],
+        startedAt: event.startTime || Date.now(),
+        quickNote: existing?.quickNote ?? '',
+        recordingPath: event.recordingPath ?? existing?.recordingPath ?? null,
+        isNativeCall: true,
+      };
+      return { activeCall: session };
+    });
+  },
+
+  handleNativeCallEnded: (event) => {
+    const session = get().activeCall;
+    const resolvedPhone =
+      (event.phoneNumber && event.phoneNumber !== 'Unknown'
+        ? event.phoneNumber
+        : session?.phone) || 'Unknown';
+    const matched =
+      (session?.contactId
+        ? get().contacts.find((c) => c.id === session.contactId)
+        : undefined) ?? get().findContactByPhone(resolvedPhone);
+
+    const pending: PendingDisposition = {
+      contactId: matched?.id ?? session?.contactId ?? null,
+      contactName: matched?.name ?? session?.contactName ?? resolvedPhone,
+      phone: matched?.phone ?? resolvedPhone,
+      durationSeconds: Math.max(0, event.durationSeconds),
+      direction: event.direction || 'outgoing',
+      timestamp: event.startTime || Date.now(),
+      recordingPath: event.recordingPath ?? session?.recordingPath ?? null,
+      initialNote: session?.quickNote ?? '',
+      initialTags:
+        (matched?.tags ?? session?.tags ?? []).length > 0
+          ? matched?.tags ?? session?.tags ?? []
+          : ['Outbound'],
+    };
+
+    set({ activeCall: null, pendingDisposition: pending });
+    void get().syncDeviceCallLogs(50);
+    return pending;
+  },
+
   endActiveCall: (durationSeconds, wasRecording) => {
     const session = get().activeCall;
     if (!session) return null;
+
+    const stoppedPath = CallManager.isAvailable()
+      ? CallManager.stopRecording() ?? session.recordingPath ?? null
+      : null;
 
     const pending: PendingDisposition = {
       contactId: session.contactId,
@@ -124,12 +297,11 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       durationSeconds: Math.max(1, durationSeconds),
       direction: 'outgoing',
       timestamp: Date.now(),
+      recordingPath: wasRecording ? stoppedPath : null,
       initialNote: session.quickNote,
       initialTags: session.tags.length > 0 ? session.tags : ['Outbound'],
     };
 
-    // Stash whether recording was captured inside waveform generation later
-    void wasRecording;
     set({ activeCall: null, pendingDisposition: pending });
     return pending;
   },
@@ -137,13 +309,14 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   openDispositionForCall: (callLog) => {
     set({
       pendingDisposition: {
-        callLogId: callLog.id,
+        callLogId: callLog.isDeviceSynced ? undefined : callLog.id,
         contactId: callLog.contactId,
         contactName: callLog.contactName,
         phone: callLog.phone,
         durationSeconds: callLog.durationSeconds,
         direction: callLog.direction,
         timestamp: callLog.timestamp,
+        recordingPath: callLog.recordingPath ?? null,
         initialNote: callLog.callNotes || callLog.note,
         initialTags: callLog.tags,
       },
@@ -154,7 +327,6 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     const pending = get().pendingDisposition;
     if (!pending) return;
 
-    // If user skips after an ended call (no callLogId yet), still log the call as 'Other'
     if (!pending.callLogId) {
       const skippedLog: CallLog = {
         id: makeId('call'),
@@ -162,22 +334,30 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         contactName: pending.contactName,
         phone: pending.phone,
         direction: pending.direction,
-        outcome: 'Other',
+        outcome: pending.durationSeconds === 0 ? 'No answer' : 'Other',
         durationSeconds: pending.durationSeconds,
         timestamp: pending.timestamp,
-        hasRecording: pending.durationSeconds > 0,
+        hasRecording: Boolean(pending.recordingPath) || pending.durationSeconds > 0,
         recordingDurationSeconds: pending.durationSeconds,
+        recordingPath: pending.recordingPath ?? null,
         waveformBars:
-          pending.durationSeconds > 0 ? generateWaveformBars(pending.phone + pending.timestamp) : [],
+          pending.durationSeconds > 0 || pending.recordingPath
+            ? generateWaveformBars(pending.phone + pending.timestamp)
+            : [],
         note: pending.initialNote ?? '',
         callNotes: pending.initialNote ?? '',
         tags: pending.initialTags,
       };
-      set((state) => ({
-        pendingDisposition: null,
-        callLogs: [skippedLog, ...state.callLogs],
-        selectedCallIdForTablet: skippedLog.id,
-      }));
+      set((state) => {
+        const nextSaved = [skippedLog, ...state.savedCallLogs];
+        const merged = mergeCallLogs(nextSaved, [], state.contacts);
+        return {
+          pendingDisposition: null,
+          savedCallLogs: nextSaved,
+          callLogs: merged,
+          selectedCallIdForTablet: skippedLog.id,
+        };
+      });
       void persistCallLog(skippedLog);
       return;
     }
@@ -193,7 +373,6 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     const cleanedName = payload.contactName.trim() || pending.contactName || payload.phone;
     const cleanedPhone = payload.phone.trim() || pending.phone;
 
-    // Ensure contact exists or update it with latest outcome & tags
     let existingContact =
       (pending.contactId
         ? get().contacts.find((c) => c.id === pending.contactId)
@@ -228,8 +407,11 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const logId = pending.callLogId ?? makeId('call');
     const existingLog = pending.callLogId
-      ? get().callLogs.find((c) => c.id === pending.callLogId)
+      ? get().savedCallLogs.find((c) => c.id === pending.callLogId)
       : undefined;
+
+    const resolvedRecordingPath =
+      existingLog?.recordingPath ?? pending.recordingPath ?? null;
 
     const savedLog: CallLog = {
       id: logId,
@@ -240,9 +422,12 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       outcome: payload.outcome,
       durationSeconds: existingLog?.durationSeconds ?? pending.durationSeconds,
       timestamp: existingLog?.timestamp ?? pending.timestamp,
-      hasRecording: existingLog?.hasRecording ?? pending.durationSeconds > 0,
+      hasRecording:
+        Boolean(resolvedRecordingPath) ||
+        (existingLog?.hasRecording ?? pending.durationSeconds > 0),
       recordingDurationSeconds:
         existingLog?.recordingDurationSeconds ?? pending.durationSeconds,
+      recordingPath: resolvedRecordingPath,
       waveformBars:
         existingLog?.waveformBars && existingLog.waveformBars.length > 0
           ? existingLog.waveformBars
@@ -276,18 +461,20 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         ? state.contacts.map((c) => (c.id === existingContact!.id ? existingContact! : c))
         : [existingContact!, ...state.contacts];
 
-      const logExists = state.callLogs.some((l) => l.id === savedLog.id);
-      const nextLogs = logExists
-        ? state.callLogs.map((l) => (l.id === savedLog.id ? savedLog : l))
-        : [savedLog, ...state.callLogs];
+      const logExists = state.savedCallLogs.some((l) => l.id === savedLog.id);
+      const nextSaved = logExists
+        ? state.savedCallLogs.map((l) => (l.id === savedLog.id ? savedLog : l))
+        : [savedLog, ...state.savedCallLogs];
 
+      const merged = mergeCallLogs(nextSaved, [], nextContacts);
       const nextReminders = newReminder
         ? [newReminder, ...state.reminders]
         : state.reminders;
 
       return {
         contacts: nextContacts,
-        callLogs: nextLogs,
+        savedCallLogs: nextSaved,
+        callLogs: merged,
         reminders: nextReminders,
         pendingDisposition: null,
         selectedCallIdForTablet: savedLog.id,
@@ -298,34 +485,56 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     void persistCallLog(savedLog);
     if (newReminder) {
       void persistReminder(newReminder);
+      void scheduleCallbackNotifications({
+        contactId: existingContact.id,
+        contactName: existingContact.name,
+        phone: existingContact.phone,
+        note: newReminder.note,
+        dueAt: newReminder.dueAt,
+        remindTenMinBefore: newReminder.remindTenMinBefore,
+      });
     }
+    void get().syncDeviceCallLogs(50);
 
     return savedLog;
   },
 
   updateCallOutcomeQuick: (callLogId, outcome) => {
-    let updatedLog: CallLog | undefined;
+    let targetLog = get().callLogs.find((l) => l.id === callLogId);
+    if (!targetLog) return;
+
+    let updatedLog: CallLog = {
+      ...targetLog,
+      id: targetLog.isDeviceSynced ? makeId('call') : targetLog.id,
+      outcome,
+      isDeviceSynced: false,
+    };
     let updatedContact: Contact | undefined;
 
     set((state) => {
-      const nextLogs = state.callLogs.map((l) => {
-        if (l.id !== callLogId) return l;
-        updatedLog = { ...l, outcome };
-        return updatedLog;
-      });
+      const existsInSaved = state.savedCallLogs.some((l) => l.id === updatedLog.id);
+      const nextSaved = existsInSaved
+        ? state.savedCallLogs.map((l) => (l.id === updatedLog.id ? updatedLog : l))
+        : [updatedLog, ...state.savedCallLogs];
 
-      const nextContacts = updatedLog?.contactId
+      const nextContacts = updatedLog.contactId
         ? state.contacts.map((c) => {
-            if (c.id !== updatedLog!.contactId) return c;
+            if (c.id !== updatedLog.contactId) return c;
             updatedContact = { ...c, lastOutcome: outcome, updatedAt: Date.now() };
             return updatedContact;
           })
         : state.contacts;
 
-      return { callLogs: nextLogs, contacts: nextContacts };
+      const merged = mergeCallLogs(nextSaved, [], nextContacts);
+      return {
+        savedCallLogs: nextSaved,
+        callLogs: merged,
+        contacts: nextContacts,
+        selectedCallIdForTablet: updatedLog.id,
+      };
     });
 
-    if (updatedLog) void persistCallLog(updatedLog);
+    void persistCallLog(updatedLog);
     if (updatedContact) void persistContact(updatedContact);
   },
 
@@ -358,11 +567,15 @@ export const useCrmStore = create<CrmState>((set, get) => ({
           updatedAt: now,
         };
 
-    set((state) => ({
-      contacts: existing
+    set((state) => {
+      const nextContacts = existing
         ? state.contacts.map((c) => (c.id === contact.id ? contact : c))
-        : [contact, ...state.contacts],
-    }));
+        : [contact, ...state.contacts];
+      return {
+        contacts: nextContacts,
+        callLogs: mergeCallLogs(state.savedCallLogs, [], nextContacts),
+      };
+    });
     void persistContact(contact);
     return contact;
   },

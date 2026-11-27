@@ -411,11 +411,18 @@ export function ContactDetailScreen({
                 </Text>
               ) : null}
 
-              {entry.hasRecording && entry.recordingDurationSeconds > 0 ? (
+              {entry.hasRecording && (entry.recordingDurationSeconds > 0 || entry.recordingPath) ? (
                 <AudioPlayerCard
-                  durationSeconds={entry.recordingDurationSeconds}
+                  durationSeconds={Math.max(1, entry.recordingDurationSeconds)}
+                  audioUri={entry.recordingPath}
                   waveformBars={entry.waveformBars}
-                  initialPositionSeconds={idx === 0 ? Math.min(98, Math.floor(entry.recordingDurationSeconds * 0.38)) : 0}
+                  initialPositionSeconds={
+                    entry.recordingPath
+                      ? 0
+                      : idx === 0
+                      ? Math.min(98, Math.floor(entry.recordingDurationSeconds * 0.38))
+                      : 0
+                  }
                   variant={idx === 0 ? 'primary' : 'secondary'}
                 />
               ) : null}

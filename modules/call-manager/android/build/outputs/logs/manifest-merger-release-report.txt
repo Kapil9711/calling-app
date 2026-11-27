@@ -1,0 +1,60 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-18:12
+INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:1:1-18:12
+	package
+		INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.CALL_PHONE
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:2:3-67
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:2:20-64
+uses-permission#android.permission.READ_PHONE_STATE
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:3:3-73
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:3:20-70
+uses-permission#android.permission.READ_CALL_LOG
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:4:3-70
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:4:20-67
+uses-permission#android.permission.RECORD_AUDIO
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:5:3-69
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:5:20-66
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:6:3-75
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:6:20-72
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:7:3-75
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:7:20-72
+uses-permission#android.permission.FOREGROUND_SERVICE_MICROPHONE
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:8:3-86
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:8:20-83
+uses-permission#android.permission.FOREGROUND_SERVICE_PHONE_CALL
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:9:3-86
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:9:20-83
+application
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:11:3-17:17
+service#expo.modules.callmanager.CallRecordingService
+ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:12:5-16:62
+	android:enabled
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:14:7-29
+	android:exported
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:15:7-31
+	android:foregroundServiceType
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:16:7-59
+	android:name
+		ADDED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:13:7-67
+uses-sdk
+INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml
+INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   SectionList,
   StyleSheet,
@@ -46,8 +47,19 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
   const gutters = useMemo(() => getGutters(r), [r]);
 
   const callLogs = useCrmStore((s) => s.callLogs);
+  const syncDeviceCallLogs = useCrmStore((s) => s.syncDeviceCallLogs);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<CallLogFilter>('All');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncDeviceCallLogs(50);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -322,6 +334,16 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
         contentContainerStyle={styles.listContent}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionHeader}>{section.title}</Text>
         )}

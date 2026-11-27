@@ -5,6 +5,8 @@ import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import { Bell, Grid, Phone, RefreshCw } from 'lucide-react-native';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { AppHeader } from '../../shared/components/AppHeader';
+import { PermissionsBanner } from '../permissions/PermissionsBanner';
+import { usePermissionsGuard } from '../permissions/usePermissionsGuard';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 
 interface DashboardScreenProps {
@@ -36,6 +38,8 @@ export function DashboardScreen({
 
   const callLogs = useCrmStore((s) => s.callLogs);
   const reminders = useCrmStore((s) => s.reminders);
+  const syncDeviceCallLogs = useCrmStore((s) => s.syncDeviceCallLogs);
+  const { missingItems, requestAllPermissions } = usePermissionsGuard();
 
   const metrics = useMemo(() => {
     const baseTotal = 141;
@@ -414,6 +418,15 @@ export function DashboardScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <PermissionsBanner
+          missingCount={missingItems.length}
+          onPressFix={() => {
+            void requestAllPermissions().then((res) => {
+              if (res.READ_CALL_LOG) void syncDeviceCallLogs(50);
+            });
+          }}
+        />
+
         {/* Greeting & Date */}
         <View style={styles.greetingRow}>
           <View>

@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { Stack, useRouter } from 'expo-router';
 import { useFonts } from 'expo-font';
 import {
   PlusJakartaSans_600SemiBold,
@@ -23,16 +25,34 @@ import {
   loadThemePreferences,
   saveThemePreference,
 } from '../src/shared/storage/database';
+import { CallManager } from '../src/modules/callManager';
+import { ensureNotificationChannel } from '../src/shared/services/notifications';
+import { usePermissionsGuard } from '../src/features/permissions/usePermissionsGuard';
+import { PermissionsGuardModal } from '../src/features/permissions/PermissionsGuardModal';
 import { DispositionModal } from '../src/shared/components/DispositionModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootLayoutContent() {
+  const router = useRouter();
   const { colorScheme, setTheme, setColorScheme } = useTheme();
   const hydrate = useCrmStore((s) => s.hydrate);
+  const syncDeviceCallLogs = useCrmStore((s) => s.syncDeviceCallLogs);
+  const handleNativeCallStarted = useCrmStore((s) => s.handleNativeCallStarted);
+  const handleNativeCallEnded = useCrmStore((s) => s.handleNativeCallEnded);
+
+  const {
+    items: permissionItems,
+    allGranted,
+    checkedOnce,
+    requestAllPermissions,
+    openAppSettings,
+  } = usePermissionsGuard();
+  const [permModalDismissed, setPermModalDismissed] = useState(false);
 
   useEffect(() => {
     let active = true;
+    void ensureNotificationChannel();
     void hydrate().then(async () => {
       const prefs = await loadThemePreferences();
       if (!active) return;
@@ -43,6 +63,70 @@ function RootLayoutContent() {
       active = false;
     };
   }, [hydrate, setTheme, setColorScheme]);
+
+  // Wire native Android TelephonyCallback + Recording events -> DispositionModal
+  useEffect(() => {
+    const startSub = CallManager.onCallStarted((event) => {
+      handleNativeCallStarted(event);
+    });
+
+    const endSub = CallManager.onCallEnded((event) => {
+      handleNativeCallEnded(event);
+    });
+
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void syncDeviceCallLogs(50);
+      }
+    });
+
+    return () => {
+      startSub?.remove();
+      endSub?.remove();
+      appStateSub.remove();
+    };
+  }, [handleNativeCallStarted, handleNativeCallEnded, syncDeviceCallLogs]);
+
+  // Wire callback notification deep-linking to Contact Detail
+  const lastNotificationResponse = Notifications.useLastNotificationResponse();
+
+  useEffect(() => {
+    const navigateFromResponse = (
+      response: Notifications.NotificationResponse | null | undefined,
+    ) => {
+      const data = response?.notification.request.content.data as
+        | { contactId?: string; phone?: string; contactName?: string }
+        | undefined;
+      if (!data?.phone && !data?.contactId) return;
+
+      router.push({
+        pathname: '/contact/[id]',
+        params: {
+          id: data.contactId ?? 'unknown',
+          phone: data.phone ?? '',
+          contactName: data.contactName ?? '',
+        },
+      });
+    };
+
+    if (lastNotificationResponse) {
+      navigateFromResponse(lastNotificationResponse);
+    }
+
+    const responseSub = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        navigateFromResponse(response);
+      },
+    );
+
+    return () => responseSub.remove();
+  }, [lastNotificationResponse, router]);
+
+  const showOnboardingModal =
+    Platform.OS === 'android' &&
+    checkedOnce &&
+    !allGranted &&
+    !permModalDismissed;
 
   return (
     <>
@@ -55,6 +139,20 @@ function RootLayoutContent() {
         />
         <Stack.Screen name="contact/[id]" />
       </Stack>
+
+      <PermissionsGuardModal
+        visible={showOnboardingModal}
+        items={permissionItems}
+        onRequestPermissions={() => {
+          void requestAllPermissions().then((res) => {
+            if (res.READ_CALL_LOG) {
+              void syncDeviceCallLogs(50);
+            }
+          });
+        }}
+        onOpenSettings={openAppSettings}
+        onDismiss={() => setPermModalDismissed(true)}
+      />
 
       {/* Global Post-Call Disposition Bottom Sheet */}
       <DispositionModal />

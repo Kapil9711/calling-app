@@ -20,6 +20,7 @@ import {
   Volume2,
 } from 'lucide-react-native';
 import { useCrmStore } from '../../shared/store/useCrmStore';
+import { CallManager } from '../../modules/callManager';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import { formatDuration, getInitials } from '../../shared/utils/formatters';
 
@@ -80,10 +81,30 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
     return () => clearInterval(interval);
   }, [activeCall, isOnHold]);
 
+  const handleToggleRecordingPause = () => {
+    setIsRecordingPaused((prev) => {
+      const next = !prev;
+      if (CallManager.isAvailable()) {
+        if (next) {
+          CallManager.pauseRecording();
+        } else {
+          CallManager.resumeRecording();
+        }
+      }
+      return next;
+    });
+  };
+
   const handleEndCall = () => {
     endActiveCall(Math.max(1, elapsedSeconds), !isRecordingPaused);
     onCallEnded();
   };
+
+  useEffect(() => {
+    if (!activeCall) {
+      onCallEnded();
+    }
+  }, [activeCall, onCallEnded]);
 
   const styles = useMemo(
     () =>
@@ -336,7 +357,7 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
       key: 'rec',
       label: isRecordingPaused ? 'Resume Rec' : 'Pause Rec',
       active: isRecordingPaused,
-      onPress: () => setIsRecordingPaused((p) => !p),
+      onPress: handleToggleRecordingPause,
       Icon: Disc,
     },
   ];

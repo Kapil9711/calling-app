@@ -528,14 +528,19 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
                 <OutcomeBadge outcome={selectedCall.outcome} />
               </View>
 
-              {selectedCall.hasRecording && selectedCall.recordingDurationSeconds > 0 ? (
+              {selectedCall.hasRecording && (selectedCall.recordingDurationSeconds > 0 || selectedCall.recordingPath) ? (
                 <AudioPlayerCard
-                  durationSeconds={selectedCall.recordingDurationSeconds}
+                  durationSeconds={Math.max(1, selectedCall.recordingDurationSeconds)}
+                  audioUri={selectedCall.recordingPath}
                   waveformBars={selectedCall.waveformBars}
-                  initialPositionSeconds={Math.min(
-                    98,
-                    Math.floor(selectedCall.recordingDurationSeconds * 0.38),
-                  )}
+                  initialPositionSeconds={
+                    selectedCall.recordingPath
+                      ? 0
+                      : Math.min(
+                          98,
+                          Math.floor(selectedCall.recordingDurationSeconds * 0.38),
+                        )
+                  }
                 />
               ) : (
                 <View style={styles.notesBox}>

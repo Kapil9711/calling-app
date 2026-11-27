@@ -37,6 +37,7 @@ interface CallLogRow {
   timestamp: number;
   has_recording: number;
   recording_duration_seconds: number;
+  recording_path: string | null;
   waveform_json: string;
   note: string;
   call_notes: string;
@@ -95,6 +96,7 @@ function mapCallLog(row: CallLogRow): CallLog {
     timestamp: row.timestamp,
     hasRecording: row.has_recording === 1,
     recordingDurationSeconds: row.recording_duration_seconds,
+    recordingPath: row.recording_path ?? null,
     waveformBars: safeJsonArray<number>(row.waveform_json, []),
     note: row.note,
     callNotes: row.call_notes,
@@ -151,6 +153,7 @@ export async function initDatabase(): Promise<{
         timestamp INTEGER NOT NULL,
         has_recording INTEGER NOT NULL DEFAULT 0,
         recording_duration_seconds INTEGER NOT NULL DEFAULT 0,
+        recording_path TEXT,
         waveform_json TEXT NOT NULL DEFAULT '[]',
         note TEXT NOT NULL DEFAULT '',
         call_notes TEXT NOT NULL DEFAULT '',
@@ -175,6 +178,13 @@ export async function initDatabase(): Promise<{
         value TEXT NOT NULL
       );
     `);
+
+    // Safe migration for existing Phase 1 databases
+    try {
+      await db.execAsync('ALTER TABLE call_logs ADD COLUMN recording_path TEXT');
+    } catch {
+      // Column already exists
+    }
 
     const countRow = await db.getFirstAsync<{ count: number }>(
       'SELECT COUNT(*) as count FROM contacts',
@@ -235,8 +245,8 @@ async function insertContactRow(db: SQLite.SQLiteDatabase, c: Contact): Promise<
 
 async function insertCallLogRow(db: SQLite.SQLiteDatabase, log: CallLog): Promise<void> {
   await db.runAsync(
-    `INSERT OR REPLACE INTO call_logs (id, contact_id, contact_name, phone, direction, outcome, duration_seconds, timestamp, has_recording, recording_duration_seconds, waveform_json, note, call_notes, tags_json, reminder_label)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO call_logs (id, contact_id, contact_name, phone, direction, outcome, duration_seconds, timestamp, has_recording, recording_duration_seconds, recording_path, waveform_json, note, call_notes, tags_json, reminder_label)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       log.id,
       log.contactId,
@@ -248,6 +258,7 @@ async function insertCallLogRow(db: SQLite.SQLiteDatabase, log: CallLog): Promis
       log.timestamp,
       log.hasRecording ? 1 : 0,
       log.recordingDurationSeconds,
+      log.recordingPath ?? null,
       JSON.stringify(log.waveformBars),
       log.note,
       log.callNotes,

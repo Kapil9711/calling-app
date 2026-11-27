@@ -46,11 +46,13 @@ export interface CallLog {
   timestamp: number;
   hasRecording: boolean;
   recordingDurationSeconds: number;
+  recordingPath?: string | null;
   waveformBars: number[];
   note: string;
   callNotes: string;
   tags: string[];
   reminderLabel?: string;
+  isDeviceSynced?: boolean;
 }
 
 export interface CallbackReminder {
@@ -76,6 +78,8 @@ export interface ActiveCallSession {
   tags: string[];
   startedAt: number;
   quickNote: string;
+  recordingPath?: string | null;
+  isNativeCall?: boolean;
 }
 
 export interface PendingDisposition {
@@ -86,6 +90,7 @@ export interface PendingDisposition {
   durationSeconds: number;
   direction: CallDirection;
   timestamp: number;
+  recordingPath?: string | null;
   initialNote?: string;
   initialTags: string[];
 }

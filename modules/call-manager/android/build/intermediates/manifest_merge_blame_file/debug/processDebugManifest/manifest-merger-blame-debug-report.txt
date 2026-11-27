@@ -1,0 +1,48 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="expo.modules.callmanager" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+5-->INJECTED
+5-->INJECTED
+6
+7    <uses-permission android:name="android.permission.CALL_PHONE" />
+7-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:2:3-67
+7-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:2:20-64
+8    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+8-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:3:3-73
+8-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:3:20-70
+9    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+9-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:4:3-70
+9-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:4:20-67
+10    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+10-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:5:3-69
+10-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:5:20-66
+11    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+11-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:6:3-75
+11-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:6:20-72
+12    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+12-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:7:3-75
+12-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:7:20-72
+13    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+13-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:8:3-86
+13-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:8:20-83
+14    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+14-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:9:3-86
+14-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:9:20-83
+15
+16    <application>
+16-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:11:3-17:17
+17        <service
+17-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:12:5-16:62
+18            android:name="expo.modules.callmanager.CallRecordingService"
+18-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:13:7-67
+19            android:enabled="true"
+19-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:14:7-29
+20            android:exported="false"
+20-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:15:7-31
+21            android:foregroundServiceType="microphone|phoneCall" />
+21-->/Users/kapilrajput/Desktop/call/modules/call-manager/android/src/main/AndroidManifest.xml:16:7-59
+22    </application>
+23
+24</manifest>
