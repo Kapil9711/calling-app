@@ -159,7 +159,6 @@ class CallRecordingService : Service() {
 
     if (pendingIntent != null) {
       notificationBuilder.setContentIntent(pendingIntent)
-      notificationBuilder.setFullScreenIntent(pendingIntent, true)
     }
 
     val notification: Notification = notificationBuilder.build()

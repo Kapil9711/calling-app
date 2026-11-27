@@ -33,14 +33,12 @@ class CallStateReceiver : BroadcastReceiver() {
     when (stateStr) {
       TelephonyManager.EXTRA_STATE_OFFHOOK -> {
         // Call is active (incoming answered or outgoing placed).
-        // If overlay permission is granted, bring LeadCare to the foreground automatically!
-        if (CallManagerModule.hasOverlayPermission(context)) {
-          CallManagerModule.bringAppToForeground(context, incomingNumber)
-        }
+        // DO NOT bring LeadCare to the foreground while the call is ongoing.
+        // The user should remain on the phone dialer / system calling UI.
       }
 
       TelephonyManager.EXTRA_STATE_IDLE -> {
-        // Call ended - bring LeadCare back so the user can complete the post-call disposition
+        // Call ended (cut) - bring LeadCare back so the user can complete the post-call disposition
         if (CallManagerModule.hasOverlayPermission(context)) {
           CallManagerModule.bringAppToForeground(context, incomingNumber)
         }
