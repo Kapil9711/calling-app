@@ -474,8 +474,9 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
 
     const isAutoDone = isAutoDoneOutcome(payload.outcome);
+    const isMarkedDone = payload.markAsDone ?? (isAutoDone || !payload.remindCallback);
 
-    const reminderSchedule = (!isAutoDone && payload.remindCallback)
+    const reminderSchedule = (!isMarkedDone && payload.remindCallback)
       ? resolveReminderSchedule(
           payload.reminderPreset,
           payload.customReminderLabel,
@@ -494,7 +495,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     let reminderId = existingLog?.reminderId;
     let newReminder: CallbackReminder | null = null;
-    if (!isAutoDone && payload.remindCallback && reminderSchedule) {
+    if (!isMarkedDone && payload.remindCallback && reminderSchedule) {
       if (!reminderId) {
         reminderId = makeId('rem');
       }
@@ -513,8 +514,6 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         createdAt: now,
       };
     }
-
-    const isMarkedDone = isAutoDone || !payload.remindCallback;
 
     const savedLog: CallLog = {
       id: logId,
@@ -540,7 +539,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       reminderLabel:
         reminderSchedule?.dueLabel ??
         existingLog?.reminderLabel ??
-        (isAutoDone ? `${payload.outcome} (Done)` : undefined),
+        (isMarkedDone ? `${payload.outcome} (Done)` : undefined),
       reminderCompleted: isMarkedDone,
       reminderId: newReminder ? reminderId : undefined,
     };
@@ -556,14 +555,14 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         ? state.savedCallLogs.map((l) => (l.id === savedLog.id ? savedLog : l))
         : [savedLog, ...state.savedCallLogs];
 
-      if (isAutoDone) {
+      if (isMarkedDone) {
         nextSaved = nextSaved.map((l) =>
           phonesMatch(l.phone, cleanedPhone) ? { ...l, reminderCompleted: true } : l,
         );
       }
 
       let nextReminders = state.reminders;
-      if (isAutoDone) {
+      if (isMarkedDone) {
         nextReminders = nextReminders.map((r) =>
           phonesMatch(r.phone, cleanedPhone) || (reminderId && r.id === reminderId)
             ? { ...r, completed: true }
@@ -590,7 +589,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     void persistContact(existingContact);
     void persistCallLog(savedLog);
-    if (isAutoDone) {
+    if (isMarkedDone) {
       void cancelCallbackNotifications(cleanedPhone);
       void persistRemindersCompletionByPhone(cleanedPhone, true);
       void persistCallLogsReminderCompletedByPhone(cleanedPhone, true);

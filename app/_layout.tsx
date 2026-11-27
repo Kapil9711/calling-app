@@ -66,8 +66,14 @@ function RootLayoutContent() {
       if (prefs.themeName) {
         const themeToSet = prefs.themeName === 'velocall' ? 'leadcare' : prefs.themeName;
         setTheme(themeToSet);
+      } else {
+        setTheme('emerald-mint');
       }
-      if (prefs.colorScheme) setColorScheme(prefs.colorScheme);
+      if (prefs.colorScheme) {
+        setColorScheme(prefs.colorScheme);
+      } else {
+        setColorScheme('light');
+      }
       // Automatically import contacts from device if permission is granted
       void useCrmStore.getState().importDeviceContacts();
 

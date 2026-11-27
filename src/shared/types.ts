@@ -136,6 +136,7 @@ export interface DispositionSavePayload {
   tags: string[];
   callNotes: string;
   recordingPath?: string | null;
+  markAsDone?: boolean;
 }
 
 export interface AppNotification {

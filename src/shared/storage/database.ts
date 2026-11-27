@@ -464,7 +464,10 @@ export async function loadThemePreferences(): Promise<{
     const rows = await db.getAllAsync<{ key: string; value: string }>(
       "SELECT key, value FROM app_preferences WHERE key IN ('theme_name', 'color_scheme')",
     );
-    const prefs: { themeName?: string; colorScheme?: 'light' | 'dark' | 'system' } = {};
+    const prefs: { themeName?: string; colorScheme?: 'light' | 'dark' | 'system' } = {
+      themeName: 'emerald-mint',
+      colorScheme: 'light',
+    };
     for (const row of rows) {
       if (row.key === 'theme_name') prefs.themeName = row.value;
       if (

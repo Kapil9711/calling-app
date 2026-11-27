@@ -86,6 +86,7 @@ export function DispositionModal() {
   const findContactByPhone = useCrmStore((s) => s.findContactByPhone);
 
   const [outcome, setOutcome] = useState<OutcomeType>("Follow up");
+  const [markAsDone, setMarkAsDone] = useState(false);
   const [remindCallback, setRemindCallback] = useState(true);
   const [reminderPreset, setReminderPreset] = useState<ReminderPreset>(
     "This evening, 6:00 PM",
@@ -137,8 +138,10 @@ export function DispositionModal() {
     setOutcome(initialOutcome);
     if (isAutoDoneOutcome(initialOutcome)) {
       setRemindCallback(false);
+      setMarkAsDone(true);
     } else {
       setRemindCallback(true);
+      setMarkAsDone(false);
     }
     setReminderPreset("This evening, 6:00 PM");
     setCustomReminderLabel("Tomorrow, 2:00 PM");
@@ -197,9 +200,31 @@ export function DispositionModal() {
     setOutcome(val);
     if (isAutoDoneOutcome(val)) {
       setRemindCallback(false);
+      setMarkAsDone(true);
     } else if (val === "Callback" || val === "Follow up") {
       setRemindCallback(true);
+      setMarkAsDone(false);
     }
+  }, []);
+
+  const handleToggleMarkAsDone = useCallback(() => {
+    setMarkAsDone((prev) => {
+      const next = !prev;
+      if (next) {
+        setRemindCallback(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleRemindCallback = useCallback(() => {
+    setRemindCallback((prev) => {
+      const next = !prev;
+      if (next) {
+        setMarkAsDone(false);
+      }
+      return next;
+    });
   }, []);
 
   const handlePhoneChange = useCallback(
@@ -337,6 +362,7 @@ export function DispositionModal() {
       tags,
       callNotes,
       recordingPath: recordingPath || pendingDisposition?.recordingPath || null,
+      markAsDone,
     });
   };
 
@@ -611,6 +637,29 @@ export function DispositionModal() {
         outcomeLabel: {
           ...typo.labelMd,
           flexShrink: 1,
+        },
+        markDoneCard: {
+          backgroundColor: colors.surfaceDim,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          borderRadius: RADII.md,
+          padding: gutters.lg,
+          gap: gutters.sm,
+        },
+        donePillBadge: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 3,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+          borderRadius: RADII.full,
+          backgroundColor: colors.successContainer,
+        },
+        donePillText: {
+          ...typo.labelSm,
+          color: colors.onSuccessContainer,
+          fontSize: 10,
+          fontWeight: "700",
         },
         reminderCard: {
           backgroundColor: colors.surfaceDim,
@@ -1054,6 +1103,79 @@ export function DispositionModal() {
               </View>
             </View>
 
+            {/* Mark as Done Option */}
+            <View
+              style={[
+                styles.markDoneCard,
+                markAsDone && {
+                  borderColor: colors.primary,
+                  backgroundColor: colors.primaryContainer,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={handleToggleMarkAsDone}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: markAsDone }}
+                style={styles.checkboxRow}
+              >
+                <View
+                  style={[
+                    styles.checkboxBox,
+                    {
+                      backgroundColor: markAsDone
+                        ? colors.primary
+                        : colors.surface,
+                      borderColor: markAsDone
+                        ? colors.primary
+                        : colors.outline,
+                    },
+                  ]}
+                >
+                  {markAsDone ? (
+                    <Check size={14} color={colors.onPrimary} />
+                  ) : null}
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.reminderTitle,
+                        markAsDone && {
+                          color: colors.onPrimaryContainer,
+                          fontWeight: "700",
+                        },
+                      ]}
+                    >
+                      Mark as Done
+                    </Text>
+                    {markAsDone ? (
+                      <View style={styles.donePillBadge}>
+                        <Check size={10} color={colors.onSuccessContainer} />
+                        <Text style={styles.donePillText}>Completed</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text
+                    style={[
+                      styles.reminderSubText,
+                      markAsDone && { color: colors.onPrimaryContainer },
+                    ]}
+                  >
+                    {markAsDone
+                      ? "Call disposition and any previous reminders will be marked as finished"
+                      : "Mark this call log as completed with no further callback required"}
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+
             {/* Callback Reminder Block */}
             <View
               style={[
@@ -1065,7 +1187,7 @@ export function DispositionModal() {
               ]}
             >
               <Pressable
-                onPress={() => setRemindCallback((prev) => !prev)}
+                onPress={handleToggleRemindCallback}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: remindCallback }}
                 style={styles.checkboxRow}
@@ -1416,11 +1538,16 @@ export function DispositionModal() {
               onPress={handleSave}
               style={({ pressed }) => [
                 styles.saveBtn,
+                markAsDone && {
+                  backgroundColor: colors.success ?? colors.primary,
+                },
                 pressed && { opacity: 0.92 },
               ]}
             >
               <Check size={18} color={colors.onPrimary} />
-              <Text style={styles.saveBtnText}>Save disposition</Text>
+              <Text style={styles.saveBtnText}>
+                {markAsDone ? "Save & Mark as Done" : "Save disposition"}
+              </Text>
             </Pressable>
             <Pressable onPress={closeDisposition} style={styles.skipBtn}>
               <Text style={styles.skipText}>Skip</Text>

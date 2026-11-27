@@ -318,12 +318,12 @@ export const [roseQuartzLightTheme, roseQuartzDarkTheme] = buildVeloThemePair(
 );
 
 export const leadcareThemes: ThemeDefinition[] = [
+  emeraldMintLightTheme,
+  emeraldMintDarkTheme,
   leadcareLightTheme,
   leadcareDarkTheme,
   skyMistLightTheme,
   skyMistDarkTheme,
-  emeraldMintLightTheme,
-  emeraldMintDarkTheme,
   roseQuartzLightTheme,
   roseQuartzDarkTheme,
 ];
@@ -341,6 +341,14 @@ export interface ThemeCatalogItem {
 
 export const THEME_CATALOG: ThemeCatalogItem[] = [
   {
+    id: 'emerald-mint',
+    label: 'Emerald Mint',
+    subtitle: 'Fresh emerald & calm mint tint (Default)',
+    swatchPrimary: EMERALD_MINT_PALETTE.light.primary,
+    swatchContainer: EMERALD_MINT_PALETTE.light.primaryContainer,
+    swatchCanvas: EMERALD_MINT_PALETTE.light.surfaceDim,
+  },
+  {
     id: 'leadcare',
     label: 'LeadCare Violet',
     subtitle: 'Vibrant violet & crisp slate canvas',
@@ -355,14 +363,6 @@ export const THEME_CATALOG: ThemeCatalogItem[] = [
     swatchPrimary: SKY_MIST_PALETTE.light.primary,
     swatchContainer: SKY_MIST_PALETTE.light.primaryContainer,
     swatchCanvas: SKY_MIST_PALETTE.light.surfaceDim,
-  },
-  {
-    id: 'emerald-mint',
-    label: 'Emerald Mint',
-    subtitle: 'Fresh emerald & calm mint tint',
-    swatchPrimary: EMERALD_MINT_PALETTE.light.primary,
-    swatchContainer: EMERALD_MINT_PALETTE.light.primaryContainer,
-    swatchCanvas: EMERALD_MINT_PALETTE.light.surfaceDim,
   },
   {
     id: 'rose-quartz',
