@@ -1,0 +1,104 @@
+export type OutcomeType =
+  | 'Interested'
+  | 'Not interested'
+  | 'Callback'
+  | 'Sale'
+  | 'Follow up'
+  | 'Voicemail'
+  | 'Busy'
+  | 'No answer'
+  | 'Wrong number'
+  | 'DNC'
+  | 'Block'
+  | 'Other';
+
+export type CallDirection = 'outgoing' | 'incoming' | 'missed';
+
+export type CallLogFilter = 'All' | 'Follow-up' | 'Recorded' | 'Missed' | 'Sales';
+
+export type ReminderPreset =
+  | 'In 1 hour'
+  | 'This evening, 6:00 PM'
+  | 'Tomorrow, 10:00 AM'
+  | 'Pick a time';
+
+export interface Contact {
+  id: string;
+  name: string;
+  phone: string;
+  company?: string;
+  location?: string;
+  tags: string[];
+  lastOutcome?: OutcomeType;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CallLog {
+  id: string;
+  contactId: string | null;
+  contactName: string;
+  phone: string;
+  direction: CallDirection;
+  outcome: OutcomeType;
+  durationSeconds: number;
+  timestamp: number;
+  hasRecording: boolean;
+  recordingDurationSeconds: number;
+  waveformBars: number[];
+  note: string;
+  callNotes: string;
+  tags: string[];
+  reminderLabel?: string;
+}
+
+export interface CallbackReminder {
+  id: string;
+  contactId: string | null;
+  contactName: string;
+  phone: string;
+  dueLabel: string;
+  dueAt: number;
+  isUrgent?: boolean;
+  remindTenMinBefore: boolean;
+  note: string;
+  completed: boolean;
+  createdAt: number;
+}
+
+export interface ActiveCallSession {
+  id: string;
+  contactId: string | null;
+  contactName: string;
+  phone: string;
+  lastTag?: string;
+  tags: string[];
+  startedAt: number;
+  quickNote: string;
+}
+
+export interface PendingDisposition {
+  callLogId?: string;
+  contactId: string | null;
+  contactName: string;
+  phone: string;
+  durationSeconds: number;
+  direction: CallDirection;
+  timestamp: number;
+  initialNote?: string;
+  initialTags: string[];
+}
+
+export interface DispositionSavePayload {
+  outcome: OutcomeType;
+  remindCallback: boolean;
+  reminderPreset: ReminderPreset;
+  customReminderLabel?: string;
+  remindTenMinBefore: boolean;
+  note: string;
+  phone: string;
+  contactName: string;
+  tags: string[];
+  callNotes: string;
+}

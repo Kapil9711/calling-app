@@ -1,0 +1,310 @@
+import * as SQLite from 'expo-sqlite';
+import { CallLog, CallbackReminder, Contact } from '../types';
+import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from './seedData';
+
+const DB_NAME = 'velocall_crm.db';
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
+  if (!dbPromise) {
+    dbPromise = SQLite.openDatabaseAsync(DB_NAME);
+  }
+  return dbPromise;
+}
+
+interface ContactRow {
+  id: string;
+  name: string;
+  phone: string;
+  company: string | null;
+  location: string | null;
+  tags_json: string;
+  last_outcome: string | null;
+  notes: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+interface CallLogRow {
+  id: string;
+  contact_id: string | null;
+  contact_name: string;
+  phone: string;
+  direction: string;
+  outcome: string;
+  duration_seconds: number;
+  timestamp: number;
+  has_recording: number;
+  recording_duration_seconds: number;
+  waveform_json: string;
+  note: string;
+  call_notes: string;
+  tags_json: string;
+  reminder_label: string | null;
+}
+
+interface ReminderRow {
+  id: string;
+  contact_id: string | null;
+  contact_name: string;
+  phone: string;
+  due_label: string;
+  due_at: number;
+  is_urgent: number;
+  remind_ten_min_before: number;
+  note: string;
+  completed: number;
+  created_at: number;
+}
+
+function safeJsonArray<T>(raw: string | null, fallback: T[]): T[] {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function mapContact(row: ContactRow): Contact {
+  return {
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    company: row.company ?? undefined,
+    location: row.location ?? undefined,
+    tags: safeJsonArray<string>(row.tags_json, []),
+    lastOutcome: (row.last_outcome as Contact['lastOutcome']) ?? undefined,
+    notes: row.notes ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapCallLog(row: CallLogRow): CallLog {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    contactName: row.contact_name,
+    phone: row.phone,
+    direction: row.direction as CallLog['direction'],
+    outcome: row.outcome as CallLog['outcome'],
+    durationSeconds: row.duration_seconds,
+    timestamp: row.timestamp,
+    hasRecording: row.has_recording === 1,
+    recordingDurationSeconds: row.recording_duration_seconds,
+    waveformBars: safeJsonArray<number>(row.waveform_json, []),
+    note: row.note,
+    callNotes: row.call_notes,
+    tags: safeJsonArray<string>(row.tags_json, []),
+    reminderLabel: row.reminder_label ?? undefined,
+  };
+}
+
+function mapReminder(row: ReminderRow): CallbackReminder {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    contactName: row.contact_name,
+    phone: row.phone,
+    dueLabel: row.due_label,
+    dueAt: row.due_at,
+    isUrgent: row.is_urgent === 1,
+    remindTenMinBefore: row.remind_ten_min_before === 1,
+    note: row.note,
+    completed: row.completed === 1,
+    createdAt: row.created_at,
+  };
+}
+
+export async function initDatabase(): Promise<{
+  contacts: Contact[];
+  callLogs: CallLog[];
+  reminders: CallbackReminder[];
+}> {
+  try {
+    const db = await getDatabase();
+    await db.execAsync(`
+      PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS contacts (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        company TEXT,
+        location TEXT,
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        last_outcome TEXT,
+        notes TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS call_logs (
+        id TEXT PRIMARY KEY NOT NULL,
+        contact_id TEXT,
+        contact_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        direction TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        duration_seconds INTEGER NOT NULL,
+        timestamp INTEGER NOT NULL,
+        has_recording INTEGER NOT NULL DEFAULT 0,
+        recording_duration_seconds INTEGER NOT NULL DEFAULT 0,
+        waveform_json TEXT NOT NULL DEFAULT '[]',
+        note TEXT NOT NULL DEFAULT '',
+        call_notes TEXT NOT NULL DEFAULT '',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        reminder_label TEXT
+      );
+      CREATE TABLE IF NOT EXISTS reminders (
+        id TEXT PRIMARY KEY NOT NULL,
+        contact_id TEXT,
+        contact_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        due_label TEXT NOT NULL,
+        due_at INTEGER NOT NULL,
+        is_urgent INTEGER NOT NULL DEFAULT 0,
+        remind_ten_min_before INTEGER NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        completed INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      );
+    `);
+
+    const countRow = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) as count FROM contacts',
+    );
+    if (!countRow || countRow.count === 0) {
+      await db.withTransactionAsync(async () => {
+        for (const c of SEED_CONTACTS) {
+          await insertContactRow(db, c);
+        }
+        for (const log of SEED_CALL_LOGS) {
+          await insertCallLogRow(db, log);
+        }
+        for (const rem of SEED_REMINDERS) {
+          await insertReminderRow(db, rem);
+        }
+      });
+    }
+
+    const [contactRows, callRows, reminderRows] = await Promise.all([
+      db.getAllAsync<ContactRow>('SELECT * FROM contacts ORDER BY updated_at DESC'),
+      db.getAllAsync<CallLogRow>('SELECT * FROM call_logs ORDER BY timestamp DESC'),
+      db.getAllAsync<ReminderRow>('SELECT * FROM reminders WHERE completed = 0 ORDER BY due_at ASC'),
+    ]);
+
+    return {
+      contacts: contactRows.map(mapContact),
+      callLogs: callRows.map(mapCallLog),
+      reminders: reminderRows.map(mapReminder),
+    };
+  } catch (error) {
+    console.warn('[VeloCall SQLite] Falling back to seeded in-memory data:', error);
+    return {
+      contacts: SEED_CONTACTS,
+      callLogs: SEED_CALL_LOGS,
+      reminders: SEED_REMINDERS,
+    };
+  }
+}
+
+async function insertContactRow(db: SQLite.SQLiteDatabase, c: Contact): Promise<void> {
+  await db.runAsync(
+    `INSERT OR REPLACE INTO contacts (id, name, phone, company, location, tags_json, last_outcome, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      c.id,
+      c.name,
+      c.phone,
+      c.company ?? null,
+      c.location ?? null,
+      JSON.stringify(c.tags),
+      c.lastOutcome ?? null,
+      c.notes ?? null,
+      c.createdAt,
+      c.updatedAt,
+    ],
+  );
+}
+
+async function insertCallLogRow(db: SQLite.SQLiteDatabase, log: CallLog): Promise<void> {
+  await db.runAsync(
+    `INSERT OR REPLACE INTO call_logs (id, contact_id, contact_name, phone, direction, outcome, duration_seconds, timestamp, has_recording, recording_duration_seconds, waveform_json, note, call_notes, tags_json, reminder_label)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      log.id,
+      log.contactId,
+      log.contactName,
+      log.phone,
+      log.direction,
+      log.outcome,
+      log.durationSeconds,
+      log.timestamp,
+      log.hasRecording ? 1 : 0,
+      log.recordingDurationSeconds,
+      JSON.stringify(log.waveformBars),
+      log.note,
+      log.callNotes,
+      JSON.stringify(log.tags),
+      log.reminderLabel ?? null,
+    ],
+  );
+}
+
+async function insertReminderRow(db: SQLite.SQLiteDatabase, rem: CallbackReminder): Promise<void> {
+  await db.runAsync(
+    `INSERT OR REPLACE INTO reminders (id, contact_id, contact_name, phone, due_label, due_at, is_urgent, remind_ten_min_before, note, completed, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      rem.id,
+      rem.contactId,
+      rem.contactName,
+      rem.phone,
+      rem.dueLabel,
+      rem.dueAt,
+      rem.isUrgent ? 1 : 0,
+      rem.remindTenMinBefore ? 1 : 0,
+      rem.note,
+      rem.completed ? 1 : 0,
+      rem.createdAt,
+    ],
+  );
+}
+
+export async function persistContact(contact: Contact): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await insertContactRow(db, contact);
+  } catch (error) {
+    console.warn('[VeloCall SQLite] persistContact skipped:', error);
+  }
+}
+
+export async function persistCallLog(log: CallLog): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await insertCallLogRow(db, log);
+  } catch (error) {
+    console.warn('[VeloCall SQLite] persistCallLog skipped:', error);
+  }
+}
+
+export async function persistReminder(rem: CallbackReminder): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await insertReminderRow(db, rem);
+  } catch (error) {
+    console.warn('[VeloCall SQLite] persistReminder skipped:', error);
+  }
+}
+
+export async function persistReminderCompleted(id: string): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE reminders SET completed = 1 WHERE id = ?', [id]);
+  } catch (error) {
+    console.warn('[VeloCall SQLite] persistReminderCompleted skipped:', error);
+  }
+}

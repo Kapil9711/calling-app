@@ -1,0 +1,29 @@
+import React from 'react';
+import { Drawer } from 'expo-router/drawer';
+import { useResponsive, useTheme } from 'react-native-fluid-styles';
+import { VeloCallDrawerContent } from '../../src/shared/components/DrawerContent';
+
+export default function DrawerLayout() {
+  const r = useResponsive();
+  const { theme } = useTheme();
+
+  return (
+    <Drawer
+      drawerContent={(props) => <VeloCallDrawerContent {...props} />}
+      screenOptions={{
+        headerShown: false,
+        drawerType: 'front',
+        swipeEnabled: !r.isTablet,
+        swipeEdgeWidth: 36,
+        drawerStyle: {
+          width: Math.min(300, Math.round(r.width * 0.8)),
+          backgroundColor: theme.colors.surface,
+        },
+        overlayColor: 'rgba(17, 24, 39, 0.45)',
+      }}
+    >
+      <Drawer.Screen name="(tabs)" options={{ title: 'VeloCall' }} />
+      <Drawer.Screen name="settings" options={{ title: 'Settings' }} />
+    </Drawer>
+  );
+}

@@ -1,0 +1,376 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tablet Master-Detail Split View — VeloCall CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'vibrant-violet': '#7C3AED',
+        'soft-lavender': '#F3E8FF',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#111827',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'light-primary': '#7C3AED',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F3E8FF',
+        'light-on-primary-container': '#5A00C6',
+        'light-secondary': '#F3E8FF',
+        'light-on-secondary': '#5A00C6',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F9FAFB',
+        'light-surface-container-low': '#F9FAFB',
+        'light-surface-container': '#F3F4F6',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#A476FF',
+        'dark-on-primary': '#25005A',
+        'dark-primary-container': '#3F008E',
+        'dark-on-primary-container': '#F3E8FF',
+        'dark-secondary': '#342E3E',
+        'dark-on-secondary': '#E9DEF5',
+        'dark-surface': '#111827',
+        'dark-surface-dim': '#0B0F19',
+        'dark-surface-container-low': '#1F2937',
+        'dark-surface-container': '#374151',
+        'dark-surface-container-high': '#4B5563',
+        'dark-on-surface': '#F9FAFB',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#9CA3AF',
+        'dark-outline-variant': '#374151',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-dim text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface-dim" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Collapsible Sidebar Navigation -->
+    <aside id="sidebar" class="min-h-[1024px] w-52 shrink-0 bg-light-surface border-r border-light-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand & Collapse Toggle -->
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-8 h-8 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">headset_mic</span>
+            </div>
+            <span data-design-text-token="title-md" class="sidebar-label font-headline text-title-md text-light-on-surface">VeloCall</span>
+          </div>
+          <button id="collapse-btn" type="button" aria-label="Collapse sidebar" class="w-8 h-8 rounded-md flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Nav Links -->
+        <nav aria-label="Tablet navigation">
+          <ul class="flex flex-col gap-gutter-xs">
+            <li>
+              <a href="#dashboard" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+                <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="#calls" aria-current="page" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md bg-light-primary-container text-light-on-primary-container">
+                <span class="material-symbols-outlined text-[20px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Call Logs</span>
+              </a>
+            </li>
+            <li>
+              <a href="#dialer" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dialpad</span>
+                <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Dialer</span>
+              </a>
+            </li>
+            <li>
+              <a href="#contacts" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
+                <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Contacts</span>
+              </a>
+            </li>
+            <li>
+              <a href="#settings" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+                <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Settings</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <!-- Sync Status Footer -->
+      <div class="px-gutter-sm py-gutter-sm rounded-md bg-light-surface-dim border border-light-outline-variant flex items-center gap-gutter-sm">
+        <span class="w-2 h-2 rounded-full bg-success shrink-0"></span>
+        <span data-design-text-token="label-sm" class="sidebar-label font-label text-label-sm text-light-on-surface-variant">CRM Synced</span>
+      </div>
+    </aside>
+
+    <!-- Master-Detail Split View (40% Left / 60% Right) -->
+    <main class="flex-1 grid grid-cols-10 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Left Pane (40%): Searchable/Filterable Call Logs List -->
+      <section class="col-span-4 border-r border-light-outline-variant bg-light-surface flex flex-col">
+        <header class="p-gutter-lg border-b border-light-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Call Logs</h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">148 today</span>
+          </div>
+
+          <label class="relative flex items-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
+            <input type="search" placeholder="Search phone, name, tag..." class="min-h-[40px] w-full rounded-md border border-light-outline-variant bg-light-surface-dim pl-9 pr-gutter-md py-1 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </label>
+
+          <div class="flex items-center gap-gutter-xs overflow-x-auto pb-1">
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">All</button>
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Follow-up</button>
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Recorded</button>
+          </div>
+        </header>
+
+        <div class="flex-1 divide-y divide-light-outline-variant">
+          <!-- Selected Row -->
+          <button type="button" class="w-full text-left p-gutter-lg bg-light-primary-container border-l-2 border-light-primary flex items-start justify-between gap-gutter-sm">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Aarav Mehta</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-primary-container tabular-nums">+91 70871 80445</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-primary-container tabular-nums">2:15 PM · 04:12</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-surface text-light-on-primary-container px-gutter-sm py-0.5 rounded-full shrink-0">Follow up</span>
+          </button>
+
+          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Priya Sharma</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98201 44120</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">11:42 AM · 06:48</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-0.5 rounded-full shrink-0">Sale</span>
+          </button>
+
+          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Karan Malhotra</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98112 67093</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">10:08 AM · 00:00</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-error-container text-on-error-container px-gutter-sm py-0.5 rounded-full shrink-0">No answer</span>
+          </button>
+
+          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Neha Verma</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 97654 21890</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Yesterday · 03:24</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-warning-container text-on-warning-container px-gutter-sm py-0.5 rounded-full shrink-0">Callback</span>
+          </button>
+
+          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Rohan Kapoor</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 99104 33812</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Yesterday · 05:05</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full shrink-0">Interested</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Pane (60%): Contact Detail + Audio Player + Notes + Quick Disposition -->
+      <section class="col-span-6 p-gutter-xl flex flex-col gap-gutter-xl bg-light-surface-dim">
+        <!-- Contact Header -->
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex items-start justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-lg shrink-0">
+              AM
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Aarav Mehta</h2>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445</p>
+              <div class="flex items-center gap-gutter-xs pt-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container">Enterprise</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container">Q4 Renewal</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 shrink-0">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+            <span data-design-text-token="label-md">Call Now</span>
+          </button>
+        </article>
+
+        <!-- Embedded Audio Recording Player & Notes -->
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+          <header class="flex items-center justify-between">
+            <div>
+              <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Latest Recording</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Today, 2:15 PM · Outgoing · 04:12</p>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 rounded-full">Follow up</span>
+          </header>
+
+          <div class="bg-light-surface-dim border border-light-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-md">
+            <button type="button" id="tablet-play-btn" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0 hover:opacity-95" aria-label="Play recording">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            </button>
+            <div class="flex-1 flex flex-col gap-1">
+              <div class="flex items-end gap-1 h-7">
+                <span class="w-1 bg-light-primary rounded-full h-3"></span>
+                <span class="w-1 bg-light-primary rounded-full h-5"></span>
+                <span class="w-1 bg-light-primary rounded-full h-4"></span>
+                <span class="w-1 bg-light-primary rounded-full h-7"></span>
+                <span class="w-1 bg-light-primary rounded-full h-4"></span>
+                <span class="w-1 bg-light-primary rounded-full h-6"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-3"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-5"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-7"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-4"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-3"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-5"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-2"></span>
+                <span class="w-1 bg-light-outline-variant rounded-full h-4"></span>
+              </div>
+              <div class="flex justify-between">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">01:38</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04:12</span>
+              </div>
+            </div>
+            <button type="button" id="tablet-speed-btn" class="min-h-[36px] px-gutter-md rounded-full bg-light-surface border border-light-outline-variant font-mono text-mono-sm text-light-on-surface">1x</button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Call Notes</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface bg-light-surface-dim border border-light-outline-variant rounded-md p-gutter-md">
+              Confirmed 25 enterprise seats; waiting on CFO sign-off. Send revised annual pricing deck before 6:00 PM callback.
+            </p>
+          </div>
+        </article>
+
+        <!-- Quick Tag / Edit Disposition Panel -->
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Tag / Edit Disposition</h3>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Callback: Today, 6:00 PM</span>
+          </div>
+
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Interested</button>
+            <button type="button" class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-lg rounded-full bg-light-primary-container border border-light-primary font-label text-label-md text-light-on-primary-container">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+              <span>Follow up</span>
+            </button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Callback</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Sale</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">No answer</button>
+          </div>
+
+          <div class="flex items-center justify-end pt-gutter-sm">
+            <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-95">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+              <span data-design-text-token="label-lg">Update disposition</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const tabletSpeeds = ['1x', '1.5x', '2x'];
+    document.getElementById('tablet-speed-btn').addEventListener('click', (e) => {
+      const idx = tabletSpeeds.indexOf(e.currentTarget.textContent.trim());
+      e.currentTarget.textContent = tabletSpeeds[(idx + 1) % tabletSpeeds.length];
+    });
+    document.getElementById('tablet-play-btn').addEventListener('click', (e) => {
+      const icon = e.currentTarget.querySelector('.material-symbols-outlined');
+      icon.textContent = icon.textContent.trim() === 'play_arrow' ? 'pause' : 'play_arrow';
+    });
+    document.getElementById('collapse-btn').addEventListener('click', () => {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('w-52');
+      sidebar.classList.toggle('w-20');
+      document.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden'));
+    });
+  </script>
+
+
+</body></html>
