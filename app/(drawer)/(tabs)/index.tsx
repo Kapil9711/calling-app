@@ -32,7 +32,6 @@ export default function DashboardRoute() {
       onNavigateTab={handleNavigateTab}
       onStartCall={(params) => {
         startCall(params);
-        router.push('/active-call');
       }}
       onOpenContactDetail={(params) => {
         router.push({

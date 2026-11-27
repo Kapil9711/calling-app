@@ -75,6 +75,7 @@ export function resolveReminderSchedule(
   preset: ReminderPreset,
   customLabel?: string,
   now: number = Date.now(),
+  customTimestamp?: number,
 ): { dueLabel: string; dueAt: number; isUrgent: boolean } {
   const d = new Date(now);
   switch (preset) {
@@ -92,9 +93,12 @@ export function resolveReminderSchedule(
       return { dueLabel: 'Tomorrow, 10:00 AM', dueAt: tomorrow, isUrgent: false };
     }
     case 'Pick a time': {
-      const label = customLabel?.trim() || 'Tomorrow, 2:00 PM';
-      const fallback = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 14, 0, 0).getTime();
-      return { dueLabel: label, dueAt: fallback, isUrgent: false };
+      const dueAt =
+        customTimestamp && customTimestamp > now
+          ? customTimestamp
+          : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 14, 0, 0).getTime();
+      const label = customLabel?.trim() || formatTimelineTimestamp(dueAt);
+      return { dueLabel: label, dueAt, isUrgent: false };
     }
   }
 }

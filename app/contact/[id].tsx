@@ -26,7 +26,6 @@ export default function ContactDetailRoute() {
       }}
       onStartCall={(params) => {
         startCall(params);
-        router.push('/active-call');
       }}
     />
   );

@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dialer &amp; Smart Search — VeloCall CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'vibrant-violet': '#7C3AED',
+        'soft-lavender': '#F3E8FF',
+        'success': '#059669',
+        'on-success': '#1C1C1C',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#111827',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'light-primary': '#7C3AED',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F3E8FF',
+        'light-on-primary-container': '#5A00C6',
+        'light-secondary': '#F3E8FF',
+        'light-on-secondary': '#5A00C6',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F9FAFB',
+        'light-surface-container-low': '#F9FAFB',
+        'light-surface-container': '#F3F4F6',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#6B7280',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#A476FF',
+        'dark-on-primary': '#25005A',
+        'dark-primary-container': '#3F008E',
+        'dark-on-primary-container': '#F3E8FF',
+        'dark-secondary': '#342E3E',
+        'dark-on-secondary': '#E9DEF5',
+        'dark-surface': '#111827',
+        'dark-surface-dim': '#0B0F19',
+        'dark-surface-container-low': '#1F2937',
+        'dark-surface-container': '#374151',
+        'dark-surface-container-high': '#4B5563',
+        'dark-on-surface': '#F9FAFB',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#9CA3AF',
+        'dark-outline-variant': '#374151',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-panel { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px -6px rgba(17, 24, 39, 0.06); }
+    .glass-key { background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 12px -2px rgba(17, 24, 39, 0.06); }
+    .glass-dock { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 32px -8px rgba(17, 24, 39, 0.12); }
+    .ambient-canvas { background-color: #F4F2FA; background-image: radial-gradient(at 15% 10%, rgba(124, 58, 237, 0.15) 0px, transparent 50%), radial-gradient(at 88% 25%, rgba(167, 139, 250, 0.18) 0px, transparent 45%), radial-gradient(at 50% 80%, rgba(124, 58, 237, 0.12) 0px, transparent 55%); }
+  </style>
+</head>
+<body class="ambient-canvas text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Floating Glass Top Bar -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-md pb-gutter-sm">
+      <div class="glass-dock border border-light-surface rounded-full px-gutter-lg py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-full bg-light-primary flex items-center justify-center text-light-on-primary shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dialpad</span>
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Smart Dialer</span>
+        </div>
+
+        <button data-component-id="button-pill-secondary" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-10 px-gutter-md py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">person_add</span>
+          <span data-design-text-token="label-md">Add Contact</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dialer Workspace -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col justify-between gap-gutter-md">
+      <!-- Top Smart Search Matches -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="Matching contacts">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface/80 uppercase tracking-wider">Smart Matches</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container bg-light-primary-container px-gutter-sm py-0.5 rounded-full">2 found</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <a href="#call-aarav" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-sm shrink-0">AM</div>
+              <div class="min-w-0">
+                <p data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Aarav Mehta</p>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                  <span class="text-light-primary font-semibold">+91 70871 804</span>45
+                </p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full shrink-0">Follow up</span>
+          </a>
+
+          <a href="#call-vikram" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center font-headline text-title-sm shrink-0">VN</div>
+              <div class="min-w-0">
+                <p data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Vikram Nair</p>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                  <span class="text-light-primary font-semibold">+91 70871 80</span>912
+                </p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-0.5 rounded-full shrink-0">Interested</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Sculpted Number Display + Glass Keypad + Glowing Call Trigger -->
+      <section class="flex flex-col items-center gap-gutter-lg pt-gutter-xs">
+        <!-- Oversized Glass Number Display -->
+        <div class="w-full glass-panel border border-light-surface rounded-xl px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col min-w-0 flex-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Outbound · Line 1 (SIM / VoIP)</span>
+            <input id="dial-input" type="tel" value="+91 70871 804" aria-label="Phone number or contact search" class="w-full border-0 bg-transparent p-0 font-mono text-display-lg-mobile text-light-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </div>
+          <button id="backspace-btn" data-component-id="button-icon-ghost" data-component-type="button" data-component-variant="icon" type="button" aria-label="Delete last digit" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container/70 text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">backspace</span>
+          </button>
+        </div>
+
+        <!-- 3x4 Sculpted Frosted Glass Keypad -->
+        <div class="grid grid-cols-3 gap-gutter-md w-full max-w-[300px]" role="group" aria-label="Numeric keypad">
+          <button type="button" data-key="1" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">1</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5"> </span>
+          </button>
+          <button type="button" data-key="2" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">2</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">ABC</span>
+          </button>
+          <button type="button" data-key="3" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">3</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">DEF</span>
+          </button>
+          <button type="button" data-key="4" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">4</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">GHI</span>
+          </button>
+          <button type="button" data-key="5" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">JKL</span>
+          </button>
+          <button type="button" data-key="6" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">6</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">MNO</span>
+          </button>
+          <button type="button" data-key="7" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">7</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">PQRS</span>
+          </button>
+          <button type="button" data-key="8" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">8</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">TUV</span>
+          </button>
+          <button type="button" data-key="9" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">9</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-widest mt-0.5">WXYZ</span>
+          </button>
+          <button type="button" data-key="*" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface leading-none">*</span>
+          </button>
+          <button type="button" data-key="0" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums leading-none">0</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant mt-0.5">+</span>
+          </button>
+          <button type="button" data-key="#" class="dial-key glass-key h-16 rounded-2xl border border-light-surface hover:bg-light-surface active:scale-95 flex flex-col items-center justify-center transition-transform duration-state-change">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface leading-none">#</span>
+          </button>
+        </div>
+
+        <!-- Centered Glowing Call CTA -->
+        <button data-component-id="button-call-cta" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] w-full max-w-[300px] rounded-full bg-light-primary text-light-on-primary font-label text-title-md shadow-lg hover:opacity-95 active:scale-[0.98] transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+          <span data-design-text-token="title-md">Call Number</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Floating Glass Bottom Dock (4 tabs) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-4 right-4 max-w-[400px] mx-auto z-20 glass-dock border border-light-surface rounded-full px-gutter-sm py-1.5">
+      <ul class="grid grid-cols-4 gap-gutter-xs">
+        <li>
+          <a href="#dashboard" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dashboard</span>
+          </a>
+        </li>
+        <li>
+          <a href="#calls" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Calls</span>
+          </a>
+        </li>
+        <li>
+          <a href="#dialer" aria-current="page" class="flex flex-col items-center justify-center min-h-[48px] rounded-full bg-light-primary-container text-light-on-primary-container">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dialpad</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dialer</span>
+          </a>
+        </li>
+        <li>
+          <a href="#contacts" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Contacts</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    const input = document.getElementById('dial-input');
+    document.querySelectorAll('.dial-key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        input.value += btn.getAttribute('data-key');
+      });
+    });
+    document.getElementById('backspace-btn').addEventListener('click', () => {
+      input.value = input.value.slice(0, -1);
+    });
+  </script>
+
+
+</body></html>

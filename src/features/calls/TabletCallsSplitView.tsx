@@ -14,7 +14,8 @@ import { CallLogFilter, OutcomeType } from '../../shared/types';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
 import { AudioPlayerCard } from '../../shared/components/AudioPlayerCard';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
+import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
+import { getGlassCardStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
   formatDuration,
   formatTimelineTimestamp,
@@ -41,8 +42,9 @@ const QUICK_OUTCOMES: OutcomeType[] = [
 
 export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps) {
   const r = useResponsive();
-  const { theme } = useTheme();
+  const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
+  const isDark = colorScheme === 'dark';
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
 
@@ -106,7 +108,12 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
     [contacts, selectedCall],
   );
 
-  const todayCount = 141 + callLogs.length;
+  const todayCount = useMemo(() => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startTs = startOfDay.getTime();
+    return callLogs.filter((c) => c.timestamp >= startTs).length;
+  }, [callLogs]);
 
   const handleUpdateDisposition = () => {
     if (!selectedCall) return;
@@ -149,12 +156,10 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
           fontVariant: ['tabular-nums'],
         },
         searchWrap: {
-          minHeight: 40,
-          borderRadius: RADII.md,
-          borderWidth: 1,
-          borderColor: colors.outlineVariant,
-          backgroundColor: colors.surfaceDim,
-          paddingHorizontal: gutters.sm,
+          minHeight: 42,
+          borderRadius: RADII.full,
+          ...getGlassCardStyle(isDark),
+          paddingHorizontal: gutters.md,
           flexDirection: 'row',
           alignItems: 'center',
           gap: gutters.xs,
@@ -213,13 +218,9 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
           gap: gutters.xl,
         },
         card: {
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.outlineVariant,
-          borderRadius: RADII.md,
+          ...getGlassCardStyle(isDark),
           padding: gutters.xl,
           gap: gutters.lg,
-          ...SHADOWS.sm,
         },
         contactHeaderRow: {
           flexDirection: 'row',
@@ -273,11 +274,12 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
         callNowBtn: {
           minHeight: 44,
           paddingHorizontal: gutters.lg,
-          borderRadius: RADII.md,
+          borderRadius: RADII.full,
           backgroundColor: colors.primary,
           flexDirection: 'row',
           alignItems: 'center',
           gap: gutters.xs,
+          ...SHADOWS.sm,
         },
         callNowText: {
           ...typo.labelMd,
@@ -344,11 +346,12 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
         updateBtn: {
           minHeight: 44,
           paddingHorizontal: gutters.xl,
-          borderRadius: RADII.md,
+          borderRadius: RADII.full,
           backgroundColor: colors.primary,
           flexDirection: 'row',
           alignItems: 'center',
           gap: gutters.xs,
+          ...SHADOWS.sm,
         },
         updateBtnText: {
           ...typo.labelLg,
@@ -360,6 +363,7 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
 
   return (
     <View style={styles.splitContainer}>
+      <AmbientCanvas isDark={isDark} />
       {/* Left Pane (40%): Searchable/Filterable Call Logs */}
       <View style={styles.leftPane}>
         <View style={styles.leftHeader}>
@@ -418,6 +422,25 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
           data={filteredLogs}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={{ padding: gutters.xl, alignItems: 'center' }}>
+              <Text style={{ ...typo.titleSm, color: colors.onSurface }}>
+                {search.trim().length > 0 ? 'No matching calls' : 'No saved calls yet'}
+              </Text>
+              <Text
+                style={{
+                  ...typo.bodySm,
+                  color: colors.onSurfaceVariant,
+                  textAlign: 'center',
+                  marginTop: 4,
+                }}
+              >
+                {search.trim().length > 0
+                  ? 'Try a different filter or search query.'
+                  : 'Calls saved using the post-call disposition popup will appear here.'}
+              </Text>
+            </View>
+          }
           renderItem={({ item }) => {
             const isSelected = selectedCall?.id === item.id;
             const day = getDateGroupLabel(item.timestamp);
@@ -630,7 +653,33 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
               </View>
             </View>
           </>
-        ) : null}
+        ) : (
+          <View
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: gutters.section,
+              minHeight: 360,
+            }}
+          >
+            <Text style={{ ...typo.titleMd, color: colors.onSurface, fontWeight: '600' }}>
+              No call selected
+            </Text>
+            <Text
+              style={{
+                ...typo.bodyMd,
+                color: colors.onSurfaceVariant,
+                textAlign: 'center',
+                marginTop: 8,
+                maxWidth: 320,
+              }}
+            >
+              Select a call from the left list or place a call from the dialer to view disposition
+              details.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );

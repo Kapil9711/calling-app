@@ -15,9 +15,9 @@ import {
   Users,
 } from 'lucide-react-native';
 import { ThemeSwitcherList } from '../../../src/shared/components/ThemeSwitcherList';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../../src/shared/theme';
+import { getGlassDockStyle, getGutters, getTypography, RADII, SHADOWS } from '../../../src/shared/theme';
 
-function VeloCallSwipeableTabBar({
+function LeadCareSwipeableTabBar({
   state,
   descriptors,
   emitter,
@@ -26,150 +26,123 @@ function VeloCallSwipeableTabBar({
   layout,
 }: MaterialTopTabBarProps) {
   const r = useResponsive();
-  const { theme } = useTheme();
+  const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
+  const isDark = colorScheme === 'dark';
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
   const insets = useSafeAreaInsets();
 
-  const tabCount = Math.max(1, state.routes.length);
-  const barWidth = layout.width > 0 ? layout.width - gutters.sm * 2 : r.width - gutters.sm * 2;
-  const tabWidth = barWidth / tabCount;
-
-  const inputRange =
-    state.routes.length > 1 ? state.routes.map((_, i) => i) : [0, 1];
-  const outputRange =
-    state.routes.length > 1 ? state.routes.map((_, i) => i * tabWidth) : [0, 0];
-
-  const translateX = position.interpolate({
-    inputRange,
-    outputRange,
-    extrapolate: 'clamp',
-  });
-
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        bar: {
-          backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.outlineVariant,
-          paddingHorizontal: gutters.sm,
-          paddingTop: gutters.xs,
-          paddingBottom: Math.max(gutters.xs, insets.bottom),
-          position: 'relative',
-        },
-        indicatorTrack: {
+        floatingWrapper: {
           position: 'absolute',
-          top: 0,
-          left: gutters.sm,
-          right: gutters.sm,
-          height: 2.5,
+          bottom: Math.max(10, insets.bottom),
+          left: 16,
+          right: 16,
+          maxWidth: 420,
+          alignSelf: 'center',
+          zIndex: 30,
         },
-        indicator: {
-          width: Math.max(24, tabWidth * 0.45),
-          marginLeft: Math.max(0, (tabWidth - tabWidth * 0.45) / 2),
-          height: 2.5,
-          borderRadius: RADII.full,
-          backgroundColor: colors.primary,
+        dock: {
+          ...getGlassDockStyle(isDark),
+          paddingHorizontal: 8,
+          paddingVertical: 6,
         },
         row: {
           flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
         },
         tabItem: {
           flex: 1,
-          minHeight: 52,
+          minHeight: 48,
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: RADII.md,
-        },
-        iconPill: {
-          paddingHorizontal: gutters.md,
-          paddingVertical: 4,
           borderRadius: RADII.full,
-          alignItems: 'center',
-          justifyContent: 'center',
+          paddingVertical: 4,
+          paddingHorizontal: 2,
+        },
+        tabItemFocused: {
+          backgroundColor: colors.primaryContainer,
         },
         label: {
           ...typo.labelSm,
           marginTop: 2,
+          fontSize: 11,
         },
       }),
-    [colors, gutters, insets.bottom, typo, tabWidth],
+    [colors, gutters, insets.bottom, typo, isDark],
   );
 
   const getTabIcon = (routeName: string, focused: boolean) => {
-    const iconColor = focused ? colors.primary : colors.onSurfaceVariant;
+    const iconColor = focused ? colors.onPrimaryContainer : colors.onSurfaceVariant;
     switch (routeName) {
       case 'index':
         return <LayoutDashboard size={20} color={iconColor} />;
       case 'calls':
-        return <Phone size={20} color={iconColor} />;
+        return <Phone size={20} color={iconColor} fill={focused ? iconColor : 'none'} />;
       case 'dialer':
         return <Grid size={20} color={iconColor} />;
       case 'contacts':
-        return <Users size={20} color={iconColor} />;
+        return <Users size={20} color={iconColor} fill={focused ? iconColor : 'none'} />;
       default:
         return <LayoutDashboard size={20} color={iconColor} />;
     }
   };
 
   return (
-    <View style={styles.bar}>
-      {/* Live sliding swipe indicator */}
-      <View style={styles.indicatorTrack} pointerEvents="none">
-        <Animated.View
-          style={[styles.indicator, { transform: [{ translateX }] }]}
-        />
-      </View>
+    <View style={styles.floatingWrapper} pointerEvents="box-none">
+      <View style={styles.dock}>
+        <View style={styles.row}>
+          {state.routes.map((route, index) => {
+            const focused = state.index === index;
+            const { options } = descriptors[route.key];
+            const label =
+              typeof options.tabBarLabel === 'string'
+                ? options.tabBarLabel
+                : options.title ?? route.name;
 
-      <View style={styles.row}>
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const { options } = descriptors[route.key];
-          const label =
-            typeof options.tabBarLabel === 'string'
-              ? options.tabBarLabel
-              : options.title ?? route.name;
+            const onPress = () => {
+              const event = emitter.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (!focused && !event.defaultPrevented) {
+                navigateToTab(route.key);
+              }
+            };
 
-          const onPress = () => {
-            const event = emitter.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!focused && !event.defaultPrevented) {
-              navigateToTab(route.key);
-            }
-          };
-
-          return (
-            <Pressable
-              key={route.key}
-              onPress={onPress}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              style={styles.tabItem}
-            >
-              <View
-                style={[
-                  styles.iconPill,
-                  focused && { backgroundColor: colors.primaryContainer },
-                ]}
+            return (
+              <Pressable
+                key={route.key}
+                onPress={onPress}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={label}
+                style={[styles.tabItem, focused && styles.tabItemFocused]}
               >
                 {getTabIcon(route.name, focused)}
-              </View>
-              <Text
-                style={[
-                  styles.label,
-                  { color: focused ? colors.primary : colors.onSurfaceVariant },
-                ]}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: focused
+                        ? colors.onPrimaryContainer
+                        : colors.onSurfaceVariant,
+                      fontWeight: focused ? '700' : '500',
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -347,7 +320,7 @@ function TabletRouterShell() {
                 <View style={styles.logoBadge}>
                   <Headphones size={18} color={colors.onPrimary} />
                 </View>
-                {!collapsed ? <Text style={styles.brandText}>VeloCall</Text> : null}
+                {!collapsed ? <Text style={styles.brandText}>LeadCare</Text> : null}
               </View>
 
               {!collapsed ? (
@@ -462,7 +435,7 @@ export default function TabsLayout() {
   return (
     <TopTabs
       tabBarPosition="bottom"
-      tabBar={(props) => <VeloCallSwipeableTabBar {...props} />}
+      tabBar={(props) => <LeadCareSwipeableTabBar {...props} />}
       screenOptions={{
         swipeEnabled: true,
         animationEnabled: true,

@@ -11,7 +11,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
-  Edit3,
+  ArrowLeft,
+  Edit,
   MessageSquare,
   Phone,
   PhoneIncoming,
@@ -20,11 +21,11 @@ import {
 } from 'lucide-react-native';
 import { CallLog } from '../../shared/types';
 import { useCrmStore } from '../../shared/store/useCrmStore';
-import { AppHeader } from '../../shared/components/AppHeader';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
 import { AudioPlayerCard } from '../../shared/components/AudioPlayerCard';
 import { ContactFormModal } from '../../shared/components/ContactFormModal';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
+import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
+import { getGlassCardStyle, getGlassDockStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
   formatTimelineTimestamp,
   getInitials,
@@ -51,14 +52,14 @@ export function ContactDetailScreen({
   onStartCall,
 }: ContactDetailScreenProps) {
   const r = useResponsive();
-  const { theme } = useTheme();
+  const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
+  const isDark = colorScheme === 'dark';
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
 
   const contacts = useCrmStore((s) => s.contacts);
   const callLogs = useCrmStore((s) => s.callLogs);
-  const openDispositionForCall = useCrmStore((s) => s.openDispositionForCall);
   const [editModalOpen, setEditModalOpen] = useState(false);
 
   const contact = useMemo(() => {
@@ -77,16 +78,20 @@ export function ContactDetailScreen({
   }, [contacts, contactId, phone]);
 
   const displayName = contact?.name ?? contactName ?? phone ?? 'Unknown Contact';
-  const displayPhone = contact?.phone ?? phone ?? '+91 70871 80445';
+  const displayPhone = contact?.phone ?? phone ?? '';
   const displayTags = useMemo(() => {
-    const base = contact?.tags ?? [];
-    if (contact?.location && !base.includes(contact.location)) {
-      return [...base, contact.location];
+    const list = [...(contact?.tags ?? [])];
+    if (contact?.company && !list.includes(contact.company)) {
+      list.unshift(contact.company);
     }
-    return base;
+    if (contact?.location && !list.includes(contact.location)) {
+      list.push(contact.location);
+    }
+    return list;
   }, [contact]);
 
-  const timelineLogs = useMemo(() => {
+  const timelineLogs: CallLog[] = useMemo(() => {
+    if (!displayPhone) return [];
     const targetDigits = normalizeDigits(displayPhone);
     return callLogs
       .filter(
@@ -116,30 +121,59 @@ export function ContactDetailScreen({
           flex: 1,
           backgroundColor: colors.surfaceDim,
         },
-        headerEditBtn: {
-          width: 44,
-          height: 44,
+        headerContainer: {
+          paddingHorizontal: gutters.pageMargin,
+          paddingTop: gutters.xs,
+          paddingBottom: gutters.xs,
+          zIndex: 20,
+        },
+        headerDock: {
+          ...getGlassDockStyle(isDark),
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: gutters.md,
+          paddingVertical: 6,
+        },
+        headerLeft: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+        },
+        backBtn: {
+          width: 38,
+          height: 38,
+          borderRadius: RADII.full,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        headerTitle: {
+          ...typo.titleMd,
+          color: colors.onSurface,
+          fontWeight: '700',
+        },
+        editBtn: {
+          width: 38,
+          height: 38,
           borderRadius: RADII.full,
           alignItems: 'center',
           justifyContent: 'center',
         },
         scrollContent: {
           paddingHorizontal: gutters.pageMargin,
-          paddingVertical: gutters.lg,
-          paddingBottom: 40,
-          gap: gutters.xl,
-          maxWidth: r.isTablet ? 760 : undefined,
+          paddingVertical: gutters.md,
+          paddingBottom: 60,
+          gap: gutters.lg,
+          maxWidth: r.isTablet ? 680 : undefined,
           width: '100%',
           alignSelf: 'center',
         },
+        // Hero Glass Contact Card
         profileCard: {
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.outlineVariant,
-          borderRadius: RADII.md,
-          padding: gutters.lg,
+          ...getGlassCardStyle(isDark),
+          borderRadius: 20,
+          padding: gutters.xl,
           gap: gutters.lg,
-          ...SHADOWS.sm,
         },
         profileTop: {
           flexDirection: 'row',
@@ -147,88 +181,104 @@ export function ContactDetailScreen({
           gap: gutters.md,
         },
         avatar: {
-          width: 56,
-          height: 56,
+          width: 64,
+          height: 64,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(164, 118, 255, 0.3)' : 'rgba(124, 58, 237, 0.3)',
           alignItems: 'center',
           justifyContent: 'center',
+          ...SHADOWS.sm,
         },
         avatarText: {
           ...typo.headlineMd,
           color: colors.onPrimaryContainer,
+          fontWeight: '700',
         },
-        profileName: {
+        profileInfo: {
+          flex: 1,
+          minWidth: 0,
+          gap: 2,
+        },
+        name: {
           ...typo.headlineMd,
           color: colors.onSurface,
+          fontWeight: '700',
         },
-        profilePhone: {
+        phoneText: {
           ...typo.monoMd,
           color: colors.onSurfaceVariant,
-          marginTop: 2,
         },
-        tagsRow: {
+        tagsWrap: {
           flexDirection: 'row',
           flexWrap: 'wrap',
           gap: gutters.xs,
         },
         tagPillPrimary: {
           paddingHorizontal: gutters.md,
-          paddingVertical: 5,
+          paddingVertical: 4,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-        },
-        tagPillNeutral: {
-          paddingHorizontal: gutters.md,
-          paddingVertical: 5,
-          borderRadius: RADII.full,
-          backgroundColor: colors.surfaceContainer,
         },
         tagTextPrimary: {
           ...typo.labelSm,
           color: colors.onPrimaryContainer,
+          fontWeight: '600',
+        },
+        tagPillNeutral: {
+          paddingHorizontal: gutters.md,
+          paddingVertical: 4,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(55, 65, 81, 0.8)' : colors.surfaceContainer,
         },
         tagTextNeutral: {
           ...typo.labelSm,
           color: colors.onSurface,
+          fontWeight: '600',
         },
-        actionsGrid: {
+        // Quick Action Pill Bar
+        actionGrid: {
           flexDirection: 'row',
           gap: gutters.sm,
           paddingTop: gutters.sm,
           borderTopWidth: 1,
-          borderTopColor: colors.outlineVariant,
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(229, 231, 235, 0.5)',
         },
-        actionBtnPrimary: {
+        callPill: {
           flex: 1,
           minHeight: 44,
-          borderRadius: RADII.md,
+          borderRadius: RADII.full,
           backgroundColor: colors.primary,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: gutters.xs,
+          gap: 6,
+          ...SHADOWS.sm,
         },
-        actionBtnSecondary: {
+        callPillText: {
+          ...typo.labelMd,
+          color: colors.onPrimary,
+          fontWeight: '700',
+        },
+        outlinePill: {
           flex: 1,
           minHeight: 44,
-          borderRadius: RADII.md,
-          backgroundColor: colors.surface,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(31, 41, 55, 0.7)' : 'rgba(255, 255, 255, 0.8)',
           borderWidth: 1,
-          borderColor: colors.outlineVariant,
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(229, 231, 235, 0.7)',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: gutters.xs,
+          gap: 6,
         },
-        actionTextPrimary: {
-          ...typo.labelMd,
-          color: colors.onPrimary,
-        },
-        actionTextSecondary: {
+        outlinePillText: {
           ...typo.labelMd,
           color: colors.onSurface,
+          fontWeight: '600',
         },
+        // Timeline Section
         timelineSection: {
           gap: gutters.md,
         },
@@ -236,125 +286,175 @@ export function ContactDetailScreen({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          paddingHorizontal: 4,
         },
         timelineTitle: {
           ...typo.titleMd,
           color: colors.onSurface,
+          fontWeight: '700',
         },
-        timelineCount: {
+        timelineCountBadge: {
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
-          fontVariant: ['tabular-nums'],
         },
-        timelineCard: {
+        timelineList: {
+          gap: gutters.md,
+        },
+        emptyTimelineCard: {
           backgroundColor: colors.surface,
+          borderRadius: 20,
           borderWidth: 1,
           borderColor: colors.outlineVariant,
-          borderRadius: RADII.md,
+          padding: gutters.xl,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: gutters.xs,
+        },
+        emptyTimelineTitle: {
+          ...typo.titleSm,
+          color: colors.onSurface,
+          fontWeight: '600',
+          textAlign: 'center',
+        },
+        emptyTimelineSub: {
+          ...typo.bodySm,
+          color: colors.onSurfaceVariant,
+          textAlign: 'center',
+          maxWidth: 280,
+          lineHeight: 18,
+        },
+        timelineCard: {
+          ...getGlassCardStyle(isDark),
+          borderRadius: 20,
           padding: gutters.lg,
           gap: gutters.md,
-          ...SHADOWS.sm,
         },
-        entryHeader: {
+        timelineCardHeader: {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: gutters.sm,
         },
-        entryHeaderLeft: {
+        timelineHeaderLeft: {
           flexDirection: 'row',
           alignItems: 'center',
           gap: gutters.sm,
         },
-        entryDate: {
+        dirMiniBadge: {
+          width: 32,
+          height: 32,
+          borderRadius: RADII.full,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        timelineDateText: {
           ...typo.labelMd,
           color: colors.onSurface,
+          fontWeight: '600',
           fontVariant: ['tabular-nums'],
         },
-        entryNotes: {
+        timelineNote: {
           ...typo.bodyMd,
           color: colors.onSurface,
-        },
-        entryFooter: {
-          flexDirection: 'row',
-          justifyContent: 'flex-end',
-        },
-        editDispText: {
-          ...typo.labelSm,
-          color: colors.primary,
+          lineHeight: 22,
         },
       }),
-    [r, colors, gutters, typo],
+    [colors, gutters, typo, isDark, r],
   );
 
-  const renderDirectionIcon = (log: CallLog) => {
+  const getDirIcon = (log: CallLog) => {
     if (log.direction === 'missed' || log.outcome === 'No answer') {
-      return <PhoneMissed size={18} color={colors.danger} />;
+      return {
+        bg: colors.errorContainer,
+        fg: colors.onErrorContainer,
+        Icon: PhoneMissed,
+      };
     }
     if (log.direction === 'incoming') {
-      return <PhoneIncoming size={18} color={colors.success} />;
+      return {
+        bg: colors.successContainer,
+        fg: colors.onSuccessContainer,
+        Icon: PhoneIncoming,
+      };
     }
-    return <PhoneOutgoing size={18} color={colors.primary} />;
+    return {
+      bg: colors.primaryContainer,
+      fg: colors.onPrimaryContainer,
+      Icon: PhoneOutgoing,
+    };
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <AppHeader
-        title="Contact History"
-        showLogo={false}
-        backButton={{ onPress: onBack, label: 'Back to Call Logs' }}
-        rightSlot={
+      <AmbientCanvas isDark={isDark} />
+
+      {/* Floating Glass Contextual Header */}
+      <View style={styles.headerContainer}>
+        <View style={styles.headerDock}>
+          <View style={styles.headerLeft}>
+            <Pressable
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel="Back to Call Logs"
+              style={({ pressed }) => [
+                styles.backBtn,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <ArrowLeft size={20} color={colors.onSurface} />
+            </Pressable>
+            <Text style={styles.headerTitle}>Contact History</Text>
+          </View>
           <Pressable
             onPress={() => setEditModalOpen(true)}
             accessibilityRole="button"
             accessibilityLabel="Edit contact"
-            style={styles.headerEditBtn}
+            style={({ pressed }) => [
+              styles.editBtn,
+              pressed && { opacity: 0.7 },
+            ]}
           >
-            <Edit3 size={20} color={colors.onSurfaceVariant} />
+            <Edit size={19} color={colors.onSurfaceVariant} />
           </Pressable>
-        }
-      />
+        </View>
+      </View>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Contact Header Card */}
+        {/* Hero Glass Contact Card */}
         <View style={styles.profileCard}>
           <View style={styles.profileTop}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.profileName}>{displayName}</Text>
-              <Text style={styles.profilePhone}>{displayPhone}</Text>
+            <View style={styles.profileInfo}>
+              <Text style={styles.name} numberOfLines={1}>
+                {displayName}
+              </Text>
+              <Text style={styles.phoneText}>{displayPhone}</Text>
             </View>
           </View>
 
-          {displayTags.length > 0 ? (
-            <View style={styles.tagsRow}>
-              {displayTags.map((tag, idx) => {
-                const isNeutral =
-                  contact?.location === tag || idx === displayTags.length - 1 && idx >= 2;
-                return (
-                  <View
-                    key={tag}
-                    style={isNeutral ? styles.tagPillNeutral : styles.tagPillPrimary}
-                  >
-                    <Text
-                      style={
-                        isNeutral ? styles.tagTextNeutral : styles.tagTextPrimary
-                      }
-                    >
-                      {tag}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
+          {/* Tags */}
+          <View style={styles.tagsWrap}>
+            {displayTags.map((tag, idx) => (
+              <View
+                key={tag}
+                style={idx < 2 ? styles.tagPillPrimary : styles.tagPillNeutral}
+              >
+                <Text
+                  style={idx < 2 ? styles.tagTextPrimary : styles.tagTextNeutral}
+                >
+                  {tag}
+                </Text>
+              </View>
+            ))}
+          </View>
 
-          <View style={styles.actionsGrid}>
+          {/* Quick Action Pill Bar */}
+          <View style={styles.actionGrid}>
             <Pressable
               onPress={() =>
                 onStartCall({
@@ -363,23 +463,41 @@ export function ContactDetailScreen({
                   contactName: displayName,
                 })
               }
-              style={styles.actionBtnPrimary}
+              accessibilityRole="button"
+              accessibilityLabel="Call contact"
+              style={({ pressed }) => [
+                styles.callPill,
+                pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+              ]}
             >
               <Phone size={17} color={colors.onPrimary} fill={colors.onPrimary} />
-              <Text style={styles.actionTextPrimary}>Call</Text>
+              <Text style={styles.callPillText}>Call</Text>
             </Pressable>
 
-            <Pressable onPress={handleMessage} style={styles.actionBtnSecondary}>
+            <Pressable
+              onPress={handleMessage}
+              accessibilityRole="button"
+              accessibilityLabel="Message contact"
+              style={({ pressed }) => [
+                styles.outlinePill,
+                pressed && { opacity: 0.8 },
+              ]}
+            >
               <MessageSquare size={17} color={colors.onSurface} />
-              <Text style={styles.actionTextSecondary}>Message</Text>
+              <Text style={styles.outlinePillText}>Message</Text>
             </Pressable>
 
             <Pressable
               onPress={() => setEditModalOpen(true)}
-              style={styles.actionBtnSecondary}
+              accessibilityRole="button"
+              accessibilityLabel="Edit contact details"
+              style={({ pressed }) => [
+                styles.outlinePill,
+                pressed && { opacity: 0.8 },
+              ]}
             >
-              <Edit3 size={17} color={colors.onSurface} />
-              <Text style={styles.actionTextSecondary}>Edit</Text>
+              <Edit size={17} color={colors.onSurface} />
+              <Text style={styles.outlinePillText}>Edit</Text>
             </Pressable>
           </View>
         </View>
@@ -388,61 +506,69 @@ export function ContactDetailScreen({
         <View style={styles.timelineSection}>
           <View style={styles.timelineHeader}>
             <Text style={styles.timelineTitle}>Call Timeline</Text>
-            <Text style={styles.timelineCount}>
-              {timelineLogs.length} {timelineLogs.length === 1 ? 'call' : 'calls'}
+            <Text style={styles.timelineCountBadge}>
+              {timelineLogs.length} calls
             </Text>
           </View>
 
-          {timelineLogs.map((entry, idx) => (
-            <View key={entry.id} style={styles.timelineCard}>
-              <View style={styles.entryHeader}>
-                <View style={styles.entryHeaderLeft}>
-                  {renderDirectionIcon(entry)}
-                  <Text style={styles.entryDate}>
-                    {formatTimelineTimestamp(entry.timestamp)}
-                  </Text>
-                </View>
-                <OutcomeBadge outcome={entry.outcome} />
-              </View>
-
-              {entry.callNotes || entry.note ? (
-                <Text style={styles.entryNotes}>
-                  {entry.callNotes || entry.note}
+          <View style={styles.timelineList}>
+            {timelineLogs.length === 0 ? (
+              <View style={styles.emptyTimelineCard}>
+                <Text style={styles.emptyTimelineTitle}>No call history yet</Text>
+                <Text style={styles.emptyTimelineSub}>
+                  Calls placed to or received from this contact and saved via the disposition popup
+                  will show here.
                 </Text>
-              ) : null}
-
-              {entry.hasRecording && (entry.recordingDurationSeconds > 0 || entry.recordingPath) ? (
-                <AudioPlayerCard
-                  durationSeconds={Math.max(1, entry.recordingDurationSeconds)}
-                  audioUri={entry.recordingPath}
-                  waveformBars={entry.waveformBars}
-                  initialPositionSeconds={
-                    entry.recordingPath
-                      ? 0
-                      : idx === 0
-                      ? Math.min(98, Math.floor(entry.recordingDurationSeconds * 0.38))
-                      : 0
-                  }
-                  variant={idx === 0 ? 'primary' : 'secondary'}
-                />
-              ) : null}
-
-              <View style={styles.entryFooter}>
-                <Pressable onPress={() => openDispositionForCall(entry)} hitSlop={8}>
-                  <Text style={styles.editDispText}>Edit disposition</Text>
-                </Pressable>
               </View>
-            </View>
-          ))}
+            ) : (
+              timelineLogs.map((log) => {
+                const dir = getDirIcon(log);
+                const DirIcon = dir.Icon;
+                return (
+                  <View key={log.id} style={styles.timelineCard}>
+                    <View style={styles.timelineCardHeader}>
+                      <View style={styles.timelineHeaderLeft}>
+                        <View
+                          style={[
+                            styles.dirMiniBadge,
+                            { backgroundColor: dir.bg },
+                          ]}
+                        >
+                          <DirIcon size={16} color={dir.fg} />
+                        </View>
+                        <Text style={styles.timelineDateText}>
+                          {formatTimelineTimestamp(log.timestamp)}
+                        </Text>
+                      </View>
+                      <OutcomeBadge outcome={log.outcome} />
+                    </View>
+
+                    {log.note || log.callNotes ? (
+                      <Text style={styles.timelineNote}>{log.note || log.callNotes}</Text>
+                    ) : null}
+
+                    {log.hasRecording ? (
+                      <AudioPlayerCard
+                        audioUri={log.recordingPath}
+                        durationSeconds={log.durationSeconds}
+                        waveformBars={log.waveformBars}
+                      />
+                    ) : null}
+                  </View>
+                );
+              })
+            )}
+          </View>
         </View>
       </ScrollView>
 
-      <ContactFormModal
-        visible={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        existingContact={contact}
-        initialPhone={displayPhone}
-      />
+      {contact ? (
+        <ContactFormModal
+          visible={editModalOpen}
+          existingContact={contact}
+          onClose={() => setEditModalOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

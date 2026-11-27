@@ -1,4 +1,4 @@
-# VeloCall CRM — Mobile & Tablet Dialer
+# LeadCare CRM — Mobile & Tablet Dialer
 
 A React Native (Expo SDK 58 + TypeScript) CRM Dialer & Call Recording application built with **Expo Router**, **Zustand**, **Expo SQLite**, and **`react-native-fluid-styles`**.
 
@@ -14,7 +14,7 @@ A React Native (Expo SDK 58 + TypeScript) CRM Dialer & Call Recording applicatio
   - **Global Post-Call Disposition Modal**: Automatically opens on `End Call` with 12 outcomes, callback reminder scheduling, tags, and notes—immediately persisting to SQLite and updating Call Logs and Contact History.
   - **Contact Detail & Audio Player**: Chronological call timeline with interactive waveform scrubbing, Play/Pause progression, and `1x` / `1.5x` / `2x` playback speed toggles.
 - **Multi-Theme System (`react-native-fluid-styles`)**:
-  - Built-in Light, Dark, and System modes across 4 theme palettes (**VeloCall Violet**, **Sky Mist**, **Emerald Mint**, **Rose Quartz**), switchable from the Drawer or Settings and persisted in SQLite.
+  - Built-in Light, Dark, and System modes across 4 theme palettes (**LeadCare Violet**, **Sky Mist**, **Emerald Mint**, **Rose Quartz**), switchable from the Drawer or Settings and persisted in SQLite.
 
 ## Quick Start
 

@@ -13,9 +13,11 @@ import {
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import {
   Ban,
+  Calendar,
   CalendarClock,
   Check,
   CircleDollarSign,
+  Clock,
   MapPinOff,
   MinusCircle,
   MoreHorizontal,
@@ -31,7 +33,8 @@ import {
 import { OutcomeType, ReminderPreset } from '../types';
 import { useCrmStore } from '../store/useCrmStore';
 import { getGutters, getTypography, RADII, SHADOWS } from '../theme';
-import { formatDuration } from '../utils/formatters';
+import { formatDuration, getInitials } from '../utils/formatters';
+import { CallManager } from '../../modules/callManager';
 
 const OUTCOME_OPTIONS: {
   value: OutcomeType;
@@ -75,6 +78,9 @@ export function DispositionModal() {
     'This evening, 6:00 PM',
   );
   const [customReminderLabel, setCustomReminderLabel] = useState('Tomorrow, 2:00 PM');
+  const [customDateTime, setCustomDateTime] = useState<Date>(
+    () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+  );
   const [remindTenMinBefore, setRemindTenMinBefore] = useState(true);
   const [note, setNote] = useState('');
   const [phone, setPhone] = useState('');
@@ -102,6 +108,46 @@ export function DispositionModal() {
     setCallNotes(pendingDisposition.initialNote || '');
   }, [pendingDisposition]);
 
+  const handleOpenDatePicker = async () => {
+    const res = await CallManager.showDatePicker(customDateTime.getTime());
+    if (res) {
+      setCustomDateTime((prev) => {
+        const next = new Date(prev);
+        next.setFullYear(res.year, res.month, res.day);
+        return next;
+      });
+    }
+  };
+
+  const handleOpenTimePicker = async () => {
+    const res = await CallManager.showTimePicker(customDateTime.getTime(), false);
+    if (res) {
+      setCustomDateTime((prev) => {
+        const next = new Date(prev);
+        next.setHours(res.hour, res.minute, 0, 0);
+        return next;
+      });
+    }
+  };
+
+  const handleQuickDate = (daysOffset: number) => {
+    setCustomDateTime((prev) => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setDate(now.getDate() + daysOffset);
+      next.setHours(prev.getHours(), prev.getMinutes(), 0, 0);
+      return next;
+    });
+  };
+
+  const handleQuickTime = (hour: number, minute: number) => {
+    setCustomDateTime((prev) => {
+      const next = new Date(prev);
+      next.setHours(hour, minute, 0, 0);
+      return next;
+    });
+  };
+
   const handleAddTag = () => {
     const trimmed = tagDraft.trim();
     if (!trimmed) return;
@@ -116,11 +162,25 @@ export function DispositionModal() {
   };
 
   const handleSave = () => {
+    const formattedDate =
+      customDateTime.toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }) +
+      ', ' +
+      customDateTime.toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+
     saveDisposition({
       outcome,
       remindCallback,
       reminderPreset,
-      customReminderLabel,
+      customReminderLabel: formattedDate,
+      customReminderTimestamp: customDateTime.getTime(),
       remindTenMinBefore,
       note,
       phone,
@@ -143,10 +203,10 @@ export function DispositionModal() {
           width: r.isTablet ? Math.min(560, r.width - 48) : '100%',
           maxHeight: r.isTablet ? r.height * 0.9 : r.height * 0.92,
           backgroundColor: colors.surface,
-          borderTopLeftRadius: RADII.xl,
-          borderTopRightRadius: RADII.xl,
-          borderBottomLeftRadius: r.isTablet ? RADII.xl : 0,
-          borderBottomRightRadius: r.isTablet ? RADII.xl : 0,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          borderBottomLeftRadius: r.isTablet ? 28 : 0,
+          borderBottomRightRadius: r.isTablet ? 28 : 0,
           borderTopWidth: 1,
           borderWidth: r.isTablet ? 1 : 0,
           borderColor: colors.outlineVariant,
@@ -173,6 +233,19 @@ export function DispositionModal() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: gutters.md,
+        },
+        headerAvatar: {
+          width: 40,
+          height: 40,
+          borderRadius: RADII.full,
+          backgroundColor: colors.primaryContainer,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        headerAvatarText: {
+          ...typo.titleSm,
+          color: colors.onPrimaryContainer,
+          fontWeight: '700',
         },
         headerTitle: {
           ...typo.headlineMd,
@@ -289,6 +362,60 @@ export function DispositionModal() {
         presetText: {
           ...typo.labelMd,
         },
+        pickerContainer: {
+          gap: gutters.sm,
+          marginTop: 2,
+        },
+        pickerRow: {
+          flexDirection: 'row',
+          gap: gutters.sm,
+        },
+        pickerBtn: {
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.sm,
+          paddingHorizontal: gutters.md,
+          paddingVertical: gutters.sm,
+          backgroundColor: colors.surface,
+          borderRadius: RADII.md,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+        },
+        pickerBtnCol: {
+          flex: 1,
+          minWidth: 0,
+        },
+        pickerBtnLabel: {
+          ...typo.labelSm,
+          color: colors.onSurfaceVariant,
+          fontSize: 10,
+          textTransform: 'uppercase',
+          letterSpacing: 0.5,
+        },
+        pickerBtnValue: {
+          ...typo.labelMd,
+          color: colors.onSurface,
+          fontWeight: '600',
+        },
+        quickChipsWrap: {
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 6,
+        },
+        quickChip: {
+          paddingHorizontal: gutters.sm,
+          paddingVertical: 5,
+          backgroundColor: colors.surface,
+          borderRadius: RADII.full,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+        },
+        quickChipText: {
+          ...typo.labelSm,
+          color: colors.onSurfaceVariant,
+          fontSize: 11,
+        },
         formSection: {
           gap: gutters.md,
         },
@@ -386,13 +513,13 @@ export function DispositionModal() {
         saveBtn: {
           minHeight: 48,
           width: '100%',
-          borderRadius: RADII.md,
+          borderRadius: RADII.full,
           backgroundColor: colors.primary,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: gutters.sm,
-          ...SHADOWS.sm,
+          ...SHADOWS.md,
         },
         saveBtnText: {
           ...typo.labelLg,
@@ -431,6 +558,11 @@ export function DispositionModal() {
           </View>
 
           <View style={styles.header}>
+            <View style={styles.headerAvatar}>
+              <Text style={styles.headerAvatarText}>
+                {getInitials(pendingDisposition.contactName || pendingDisposition.phone)}
+              </Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.headerTitle}>Tag this call</Text>
               <Text style={styles.headerSub}>
@@ -565,13 +697,87 @@ export function DispositionModal() {
                   </View>
 
                   {reminderPreset === 'Pick a time' ? (
-                    <TextInput
-                      value={customReminderLabel}
-                      onChangeText={setCustomReminderLabel}
-                      placeholder="e.g. Friday, 11:30 AM"
-                      placeholderTextColor={colors.onSurfaceVariant}
-                      style={styles.input}
-                    />
+                    <View style={styles.pickerContainer}>
+                      <View style={styles.pickerRow}>
+                        <Pressable
+                          onPress={() => {
+                            void handleOpenDatePicker();
+                          }}
+                          style={styles.pickerBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel="Select reminder date"
+                        >
+                          <Calendar size={18} color={colors.primary} />
+                          <View style={styles.pickerBtnCol}>
+                            <Text style={styles.pickerBtnLabel}>Date</Text>
+                            <Text style={styles.pickerBtnValue} numberOfLines={1}>
+                              {customDateTime.toLocaleDateString(undefined, {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                              })}
+                            </Text>
+                          </View>
+                        </Pressable>
+
+                        <Pressable
+                          onPress={() => {
+                            void handleOpenTimePicker();
+                          }}
+                          style={styles.pickerBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel="Select reminder time"
+                        >
+                          <Clock size={18} color={colors.primary} />
+                          <View style={styles.pickerBtnCol}>
+                            <Text style={styles.pickerBtnLabel}>Time</Text>
+                            <Text style={styles.pickerBtnValue} numberOfLines={1}>
+                              {customDateTime.toLocaleTimeString(undefined, {
+                                hour: 'numeric',
+                                minute: '2-digit',
+                                hour12: true,
+                              })}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      </View>
+
+                      {/* Quick Date Presets */}
+                      <View style={styles.quickChipsWrap}>
+                        {[
+                          { label: 'Today', days: 0 },
+                          { label: 'Tomorrow', days: 1 },
+                          { label: '+2 Days', days: 2 },
+                          { label: 'Next Week', days: 7 },
+                        ].map((q) => (
+                          <Pressable
+                            key={q.label}
+                            onPress={() => handleQuickDate(q.days)}
+                            style={styles.quickChip}
+                          >
+                            <Text style={styles.quickChipText}>{q.label}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+
+                      {/* Quick Time Presets */}
+                      <View style={styles.quickChipsWrap}>
+                        {[
+                          { label: '10:00 AM', h: 10, m: 0 },
+                          { label: '02:00 PM', h: 14, m: 0 },
+                          { label: '05:00 PM', h: 17, m: 0 },
+                          { label: '07:30 PM', h: 19, m: 30 },
+                        ].map((q) => (
+                          <Pressable
+                            key={q.label}
+                            onPress={() => handleQuickTime(q.h, q.m)}
+                            style={styles.quickChip}
+                          >
+                            <Text style={styles.quickChipText}>{q.label}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
                   ) : null}
 
                   <Pressable
@@ -625,7 +831,7 @@ export function DispositionModal() {
                     value={phone}
                     onChangeText={setPhone}
                     keyboardType="phone-pad"
-                    placeholder="+91 70871 80445"
+                    placeholder="Phone number"
                     placeholderTextColor={colors.onSurfaceVariant}
                     style={styles.monoInput}
                   />

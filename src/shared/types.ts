@@ -100,6 +100,7 @@ export interface DispositionSavePayload {
   remindCallback: boolean;
   reminderPreset: ReminderPreset;
   customReminderLabel?: string;
+  customReminderTimestamp?: number;
   remindTenMinBefore: boolean;
   note: string;
   phone: string;

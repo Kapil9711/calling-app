@@ -9,6 +9,7 @@ interface PermissionsGuardModalProps {
   visible: boolean;
   items: PermissionItemInfo[];
   onRequestPermissions: () => void;
+  onRequestOverlayPermission?: () => void;
   onOpenSettings: () => void;
   onDismiss: () => void;
 }
@@ -17,6 +18,7 @@ export function PermissionsGuardModal({
   visible,
   items,
   onRequestPermissions,
+  onRequestOverlayPermission,
   onOpenSettings,
   onDismiss,
 }: PermissionsGuardModalProps) {
@@ -26,7 +28,11 @@ export function PermissionsGuardModal({
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
 
-  const missingCount = items.filter((i) => !i.granted).length;
+  const missingItems = items.filter((i) => !i.granted);
+  const missingCount = missingItems.length;
+  const onlyOverlayMissing =
+    missingItems.length === 1 && missingItems[0].key === 'SYSTEM_ALERT_WINDOW';
+  const overlayItem = items.find((i) => i.key === 'SYSTEM_ALERT_WINDOW');
 
   const styles = useMemo(
     () =>
@@ -187,7 +193,18 @@ export function PermissionsGuardModal({
 
           <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
             {items.map((item) => (
-              <View key={item.key} style={styles.row}>
+              <Pressable
+                key={item.key}
+                onPress={() => {
+                  if (item.granted) return;
+                  if (item.key === 'SYSTEM_ALERT_WINDOW') {
+                    onRequestOverlayPermission ? onRequestOverlayPermission() : onOpenSettings();
+                  } else {
+                    onRequestPermissions();
+                  }
+                }}
+                style={styles.row}
+              >
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.rowTitle}>{item.title}</Text>
                   <Text style={styles.rowDesc}>{item.description}</Text>
@@ -216,19 +233,27 @@ export function PermissionsGuardModal({
                       },
                     ]}
                   >
-                    {item.granted ? 'Granted' : 'Needed'}
+                    {item.granted ? 'Granted' : 'Enable'}
                   </Text>
                 </View>
-              </View>
+              </Pressable>
             ))}
           </ScrollView>
 
           <View style={styles.footer}>
             <Pressable
-              onPress={onRequestPermissions}
+              onPress={() => {
+                if (onlyOverlayMissing) {
+                  onRequestOverlayPermission ? onRequestOverlayPermission() : onOpenSettings();
+                } else {
+                  onRequestPermissions();
+                }
+              }}
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
             >
-              <Text style={styles.primaryText}>Grant Permissions</Text>
+              <Text style={styles.primaryText}>
+                {onlyOverlayMissing ? 'Enable Overlay (Truecaller style)' : 'Grant Permissions'}
+              </Text>
             </Pressable>
 
             <Pressable

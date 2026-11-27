@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
-const CALLBACK_CHANNEL_ID = 'velocall_callbacks';
+const CALLBACK_CHANNEL_ID = 'leadcare_callbacks';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -17,9 +17,14 @@ export async function ensureNotificationChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CALLBACK_CHANNEL_ID, {
     name: 'Callback Reminders',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
+    importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 200, 250],
+    sound: 'default',
+    enableLights: true,
+    enableVibrate: true,
+    showBadge: true,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    bypassDnd: false,
   });
 }
 
@@ -52,7 +57,9 @@ export async function scheduleCallbackNotifications(
       content: {
         title: `Callback due: ${params.contactName}`,
         body: params.note || `Follow up with ${params.phone}`,
-        sound: true,
+        sound: 'default',
+        priority: Notifications.AndroidNotificationPriority.MAX,
+        vibrate: [0, 250, 200, 250],
         data: {
           type: 'callback_reminder',
           contactId: params.contactId ?? 'unknown',
@@ -74,7 +81,9 @@ export async function scheduleCallbackNotifications(
         content: {
           title: `Callback in 10 min: ${params.contactName}`,
           body: params.note || `Prepare for call with ${params.phone}`,
-          sound: true,
+          sound: 'default',
+          priority: Notifications.AndroidNotificationPriority.HIGH,
+          vibrate: [0, 250, 200, 250],
           data: {
             type: 'callback_reminder_early',
             contactId: params.contactId ?? 'unknown',
@@ -93,7 +102,7 @@ export async function scheduleCallbackNotifications(
 
     return scheduledIds;
   } catch (error) {
-    console.warn('[VeloCall Notifications] Failed to schedule callback:', error);
+    console.warn('[LeadCare Notifications] Failed to schedule callback:', error);
     return [];
   }
 }

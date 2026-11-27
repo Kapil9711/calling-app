@@ -119,226 +119,226 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-panel { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px -6px rgba(17, 24, 39, 0.06); }
+    .glass-dock { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 32px -8px rgba(17, 24, 39, 0.12); }
+    .ambient-canvas { background-color: #F4F2FA; background-image: radial-gradient(at 10% 8%, rgba(124, 58, 237, 0.14) 0px, transparent 48%), radial-gradient(at 92% 18%, rgba(167, 139, 250, 0.18) 0px, transparent 45%), radial-gradient(at 75% 78%, rgba(124, 58, 237, 0.10) 0px, transparent 50%), radial-gradient(at 15% 88%, rgba(221, 214, 254, 0.35) 0px, transparent 50%); }
+  </style>
 </head>
-<body class="bg-light-surface-dim text-light-on-surface font-body antialiased">
-  <div class="min-h-[884px] max-w-md mx-auto bg-light-surface-dim flex flex-col pb-24 relative" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <!-- Top App Bar -->
-    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between">
-      <div class="flex items-center gap-gutter-sm">
-        <div class="w-8 h-8 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">headset_mic</span>
+<body class="ambient-canvas text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col pb-28 relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Floating Glass Top Bar -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-md pb-gutter-sm">
+      <div class="glass-dock border border-light-surface rounded-full px-gutter-lg py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-full bg-light-primary flex items-center justify-center text-light-on-primary shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">headset_mic</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-headline text-title-sm text-light-on-surface leading-tight">VeloCall</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-success-container flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+              Synced
+            </span>
+          </div>
         </div>
-        <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">VeloCall</span>
-      </div>
-      <div class="flex items-center gap-gutter-sm">
-        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success-container text-on-success-container">
-          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sync</span>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm">Synced</span>
-        </span>
-        <button data-component-id="button-icon-outline" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
-          <span class="w-2 h-2 rounded-full bg-light-primary absolute top-2.5 right-2.5"></span>
-        </button>
+
+        <div class="flex items-center gap-gutter-xs">
+          <button data-component-id="button-icon-outline" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface/80 border border-light-outline-variant/60 text-light-on-surface hover:bg-light-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span class="w-2 h-2 rounded-full bg-light-primary absolute top-2 right-2"></span>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
-      <!-- Greeting & Date -->
-      <section class="flex items-center justify-between">
-        <div>
-          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Today&#39;s Pipeline</h1>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Thu, Nov 26 · Sales Team</p>
-        </div>
-        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container bg-light-primary-container px-gutter-md py-1 rounded-full">Shift Active</span>
-      </section>
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-lg">
+      <!-- Hero Performance Bento Card -->
+      <section aria-label="Today&#39;s performance">
+        <article class="glass-panel border border-light-surface rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container uppercase tracking-wider">Today&#39;s Pipeline</span>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">148 Calls</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Thu, Nov 26 · +12% vs yesterday</p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-success-container bg-success-container px-gutter-md py-1 rounded-full tabular-nums">68.4% Connected</span>
+            </div>
+          </div>
 
-      <!-- 2x2 KPI Summary Grid -->
-      <section aria-label="Key performance indicators" class="grid grid-cols-2 gap-gutter-md items-stretch">
-        <!-- KPI 1 -->
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Calls</h2>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-success-container bg-success-container px-gutter-sm py-0.5 rounded-full tabular-nums">+12%</span>
-          </header>
-          <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">148</p>
-        </article>
-
-        <!-- KPI 2 -->
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Connected</h2>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-success-container bg-success-container px-gutter-sm py-0.5 rounded-full tabular-nums">+4.2%</span>
-          </header>
-          <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">68.4%</p>
-        </article>
-
-        <!-- KPI 3 -->
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Follow-ups</h2>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-warning-container bg-warning-container px-gutter-sm py-0.5 rounded-full tabular-nums">5 due</span>
-          </header>
-          <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">19</p>
-        </article>
-
-        <!-- KPI 4 -->
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
-          <header class="flex items-center justify-between gap-gutter-xs">
-            <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Conversions</h2>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container bg-light-primary-container px-gutter-sm py-0.5 rounded-full tabular-nums">+18%</span>
-          </header>
-          <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface tabular-nums">24</p>
+          <!-- Mini Bento Metrics Row -->
+          <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/50">
+            <div class="bg-light-surface/60 rounded-md p-gutter-md border border-light-surface flex flex-col gap-0.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Connected</span>
+              <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface tabular-nums">101</span>
+            </div>
+            <div class="bg-light-surface/60 rounded-md p-gutter-md border border-light-surface flex flex-col gap-0.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Follow-ups</span>
+              <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface tabular-nums">19</span>
+            </div>
+            <div class="bg-light-primary-container/70 rounded-md p-gutter-md border border-light-primary/20 flex flex-col gap-0.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container">Sales</span>
+              <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-primary-container tabular-nums">24</span>
+            </div>
+          </div>
         </article>
       </section>
 
       <!-- Upcoming Callbacks -->
-      <section class="flex flex-col gap-gutter-md">
-        <div class="flex items-center justify-between">
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
           <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Upcoming Callbacks</h2>
-          <a href="#calls" data-design-text-token="label-md" class="font-label text-label-md text-light-primary hover:underline">View all</a>
+          <a href="#calls" data-design-text-token="label-md" class="font-label text-label-md text-light-primary hover:underline">See all</a>
         </div>
 
         <div class="flex flex-col gap-gutter-sm">
           <!-- Callback 1 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-md">
-            <div class="min-w-0 flex flex-col gap-gutter-xs">
-              <div class="flex items-center gap-gutter-sm">
-                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Aarav Mehta</h3>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full tabular-nums">Today, 6:00 PM</span>
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-sm shrink-0">AM</div>
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center gap-gutter-xs flex-wrap">
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Aarav Mehta</h3>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full tabular-nums">6:00 PM</span>
+                </div>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445</p>
               </div>
-              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445</p>
             </div>
             <footer>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Aarav Mehta now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Aarav Mehta now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
               </button>
             </footer>
           </article>
 
           <!-- Callback 2 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-md">
-            <div class="min-w-0 flex flex-col gap-gutter-xs">
-              <div class="flex items-center gap-gutter-sm">
-                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Priya Sharma</h3>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm bg-warning-container text-on-warning-container px-gutter-sm py-0.5 rounded-full tabular-nums">Today, 7:30 PM</span>
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-11 h-11 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-headline text-title-sm shrink-0">PS</div>
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center gap-gutter-xs flex-wrap">
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Priya Sharma</h3>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm bg-warning-container text-on-warning-container px-gutter-sm py-0.5 rounded-full tabular-nums">7:30 PM</span>
+                </div>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98201 44120</p>
               </div>
-              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98201 44120</p>
             </div>
             <footer>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Priya Sharma now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Priya Sharma now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
               </button>
             </footer>
           </article>
 
           <!-- Callback 3 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-md">
-            <div class="min-w-0 flex flex-col gap-gutter-xs">
-              <div class="flex items-center gap-gutter-sm">
-                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Rohan Kapoor</h3>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-surface-container text-light-on-surface px-gutter-sm py-0.5 rounded-full tabular-nums">Tomorrow, 10:00 AM</span>
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-11 h-11 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center font-headline text-title-sm shrink-0">RK</div>
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center gap-gutter-xs flex-wrap">
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Rohan Kapoor</h3>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-surface-container text-light-on-surface px-gutter-sm py-0.5 rounded-full tabular-nums">Tomorrow, 10 AM</span>
+                </div>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 99104 33812</p>
               </div>
-              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 99104 33812</p>
             </div>
             <footer>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Rohan Kapoor now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Call Rohan Kapoor now" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
               </button>
             </footer>
           </article>
         </div>
       </section>
 
-      <!-- Call Outcomes Breakdown -->
-      <section class="flex flex-col gap-gutter-md">
-        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Call Outcomes Breakdown</h2>
-        <article data-component-id="card-breakdown" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-          <!-- Stacked Horizontal Bar -->
-          <div class="w-full h-3 rounded-full bg-light-surface-container overflow-hidden flex gap-0.5" role="img" aria-label="Call outcomes distribution">
-            <div class="bg-light-primary h-full" style="width: 34%"></div>
-            <div class="bg-warning h-full" style="width: 25%"></div>
-            <div class="bg-success h-full" style="width: 19%"></div>
-            <div class="bg-light-outline h-full" style="width: 22%"></div>
+      <!-- Call Outcomes Breakdown with Donut Chart -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface px-gutter-xs">Call Outcomes</h2>
+        <article data-component-id="card-breakdown" data-component-type="card" data-component-variant="elevated" class="glass-panel border border-light-surface rounded-xl p-gutter-lg flex items-center gap-gutter-lg">
+          <!-- Donut Chart -->
+          <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90" aria-label="Call outcomes donut chart">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#E5E7EB" stroke-width="4"></circle>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#7C3AED" stroke-width="4" stroke-dasharray="30 58" stroke-dashoffset="0" stroke-linecap="round"></circle>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="22 66" stroke-dashoffset="-32" stroke-linecap="round"></circle>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#059669" stroke-width="4" stroke-dasharray="17 71" stroke-dashoffset="-56" stroke-linecap="round"></circle>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#6B7280" stroke-width="4" stroke-dasharray="14 74" stroke-dashoffset="-75" stroke-linecap="round"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums leading-none">125</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">logged</span>
+            </div>
           </div>
 
-          <!-- Legend Grid -->
-          <div class="grid grid-cols-2 gap-gutter-md">
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
+          <!-- Legend -->
+          <div class="flex-1 grid grid-cols-1 gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-gutter-xs">
                 <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Interested</span>
-              </div>
+              </span>
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">42</span>
             </div>
-
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-gutter-xs">
                 <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Follow-up</span>
-              </div>
+              </span>
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">31</span>
             </div>
-
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-gutter-xs">
                 <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Sale</span>
-              </div>
+              </span>
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">24</span>
             </div>
-
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center gap-gutter-xs">
                 <span class="w-2.5 h-2.5 rounded-full bg-light-outline"></span>
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">No Answer</span>
-              </div>
+              </span>
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">28</span>
             </div>
           </div>
         </article>
       </section>
+      <div class="h-12" aria-hidden="true"></div>
     </main>
 
     <!-- Floating Action Button (FAB) to open Dialer -->
-    <a href="#dialer" aria-label="Open Dialer" class="fixed bottom-24 right-4 z-30 inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-md hover:opacity-95 active:scale-95 transition-transform duration-state-change">
+    <a href="#dialer" aria-label="Open Dialer" class="fixed bottom-20 right-4 z-30 inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-transform duration-state-change">
       <span class="material-symbols-outlined text-[24px]" aria-hidden="true">dialpad</span>
     </a>
 
-    <!-- Bottom Navigation Bar (4 tabs) -->
-    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-20 bg-light-surface border-t border-light-outline-variant px-gutter-sm py-gutter-xs">
+    <!-- Floating Glass Bottom Dock (4 tabs) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-4 right-4 max-w-[400px] mx-auto z-20 glass-dock border border-light-surface rounded-full px-gutter-sm py-1.5">
       <ul class="grid grid-cols-4 gap-gutter-xs">
         <li>
-          <a href="#dashboard" aria-current="page" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-primary">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full bg-light-primary-container">
-              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Dashboard</span>
+          <a href="#dashboard" aria-current="page" class="flex flex-col items-center justify-center min-h-[48px] rounded-full bg-light-primary-container text-light-on-primary-container">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dashboard</span>
           </a>
         </li>
         <li>
-          <a href="#calls" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Calls</span>
+          <a href="#calls" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Calls</span>
           </a>
         </li>
         <li>
-          <a href="#dialer" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dialpad</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Dialer</span>
+          <a href="#dialer" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dialpad</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dialer</span>
           </a>
         </li>
         <li>
-          <a href="#contacts" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Contacts</span>
+          <a href="#contacts" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Contacts</span>
           </a>
         </li>
       </ul>

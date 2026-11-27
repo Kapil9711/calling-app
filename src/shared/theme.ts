@@ -2,7 +2,7 @@ import { Platform, ViewStyle, TextStyle } from 'react-native';
 import { createThemePair, ResponsiveAPI, ThemeDefinition } from 'react-native-fluid-styles';
 
 /**
- * Shared semantic status & active-call colors across all VeloCall themes.
+ * Shared semantic status & active-call colors across all LeadCare themes.
  */
 const SHARED_SEMANTIC_COLORS = {
   vibrantViolet: '#7C3AED',
@@ -19,10 +19,15 @@ const SHARED_SEMANTIC_COLORS = {
   onError: '#FFFFFF',
   errorContainer: '#FEE2E2',
   onErrorContainer: '#991B1B',
+  // Clean solid surface tokens (no glass/translucent effects)
+  ambientCanvas: '#F9FAFB',
+  glassSurface: '#FFFFFF',
+  glassBorder: '#E5E7EB',
+  glassDock: '#FFFFFF',
   // Dedicated Active Call surface tokens (always dark-mode per 05-active-call)
-  activeCallBg: '#111827',
-  activeCallSurfaceLow: '#1F2937',
-  activeCallSurface: '#374151',
+  activeCallBg: '#0B0F19',
+  activeCallSurfaceLow: '#111827',
+  activeCallSurface: '#1F2937',
   activeCallBorder: '#374151',
   activeCallText: '#F9FAFB',
   activeCallTextMuted: '#9CA3AF',
@@ -129,7 +134,7 @@ function buildVeloThemePair(
   return [lightDef as ThemeDefinition, darkDef as ThemeDefinition];
 }
 
-export const VELOCALL_PALETTE = {
+export const LEADCARE_PALETTE = {
   light: {
     primary: '#7C3AED',
     onPrimary: '#FFFFFF',
@@ -138,7 +143,7 @@ export const VELOCALL_PALETTE = {
     secondary: '#F3E8FF',
     onSecondary: '#5A00C6',
     surface: '#FFFFFF',
-    surfaceDim: '#F9FAFB',
+    surfaceDim: '#F4F2FA',
     surfaceContainerLow: '#F9FAFB',
     surfaceContainer: '#F3F4F6',
     surfaceContainerHigh: '#E5E7EB',
@@ -165,6 +170,8 @@ export const VELOCALL_PALETTE = {
     outlineVariant: '#374151',
   },
 };
+
+export const VELOCALL_PALETTE = LEADCARE_PALETTE;
 
 export const SKY_MIST_PALETTE = {
   light: {
@@ -277,11 +284,13 @@ export const ROSE_QUARTZ_PALETTE = {
   },
 };
 
-export const [veloLightTheme, veloDarkTheme] = buildVeloThemePair(
-  'velocall',
-  VELOCALL_PALETTE.light,
-  VELOCALL_PALETTE.dark,
+export const [leadcareLightTheme, leadcareDarkTheme] = buildVeloThemePair(
+  'leadcare',
+  LEADCARE_PALETTE.light,
+  LEADCARE_PALETTE.dark,
 );
+
+export const [veloLightTheme, veloDarkTheme] = [leadcareLightTheme, leadcareDarkTheme];
 
 export const [skyMistLightTheme, skyMistDarkTheme] = buildVeloThemePair(
   'sky-mist',
@@ -301,9 +310,9 @@ export const [roseQuartzLightTheme, roseQuartzDarkTheme] = buildVeloThemePair(
   ROSE_QUARTZ_PALETTE.dark,
 );
 
-export const veloThemes: ThemeDefinition[] = [
-  veloLightTheme,
-  veloDarkTheme,
+export const leadcareThemes: ThemeDefinition[] = [
+  leadcareLightTheme,
+  leadcareDarkTheme,
   skyMistLightTheme,
   skyMistDarkTheme,
   emeraldMintLightTheme,
@@ -312,8 +321,10 @@ export const veloThemes: ThemeDefinition[] = [
   roseQuartzDarkTheme,
 ];
 
+export const veloThemes: ThemeDefinition[] = leadcareThemes;
+
 export interface ThemeCatalogItem {
-  id: 'velocall' | 'sky-mist' | 'emerald-mint' | 'rose-quartz';
+  id: 'leadcare' | 'velocall' | 'sky-mist' | 'emerald-mint' | 'rose-quartz';
   label: string;
   subtitle: string;
   swatchPrimary: string;
@@ -323,12 +334,12 @@ export interface ThemeCatalogItem {
 
 export const THEME_CATALOG: ThemeCatalogItem[] = [
   {
-    id: 'velocall',
-    label: 'VeloCall Violet',
+    id: 'leadcare',
+    label: 'LeadCare Violet',
     subtitle: 'Vibrant violet & crisp slate canvas',
-    swatchPrimary: VELOCALL_PALETTE.light.primary,
-    swatchContainer: VELOCALL_PALETTE.light.primaryContainer,
-    swatchCanvas: VELOCALL_PALETTE.light.surfaceDim,
+    swatchPrimary: LEADCARE_PALETTE.light.primary,
+    swatchContainer: LEADCARE_PALETTE.light.primaryContainer,
+    swatchCanvas: LEADCARE_PALETTE.light.surfaceDim,
   },
   {
     id: 'sky-mist',
@@ -372,16 +383,17 @@ export const RADII = {
   md: 12,
   lg: 16,
   xl: 20,
+  '2xl': 24,
   full: 9999,
 } as const;
 
-export const SHADOWS: Record<'sm' | 'md' | 'sheet', ViewStyle> = {
+export const SHADOWS: Record<'sm' | 'md' | 'lg' | 'glass' | 'sheet', ViewStyle> = {
   sm: Platform.select<ViewStyle>({
     ios: {
       shadowColor: '#111827',
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
-      shadowRadius: 2,
+      shadowRadius: 3,
     },
     android: {
       elevation: 1,
@@ -390,7 +402,7 @@ export const SHADOWS: Record<'sm' | 'md' | 'sheet', ViewStyle> = {
       shadowColor: '#111827',
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
-      shadowRadius: 2,
+      shadowRadius: 3,
     },
   })!,
   md: Platform.select<ViewStyle>({
@@ -398,39 +410,103 @@ export const SHADOWS: Record<'sm' | 'md' | 'sheet', ViewStyle> = {
       shadowColor: '#111827',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.08,
-      shadowRadius: 8,
+      shadowRadius: 10,
     },
     android: {
-      elevation: 4,
+      elevation: 3,
     },
     default: {
       shadowColor: '#111827',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.08,
-      shadowRadius: 8,
+      shadowRadius: 10,
+    },
+  })!,
+  lg: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: '#111827',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.12,
+      shadowRadius: 20,
+    },
+    android: {
+      elevation: 6,
+    },
+    default: {
+      shadowColor: '#111827',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.12,
+      shadowRadius: 20,
+    },
+  })!,
+  glass: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: '#111827',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.06,
+      shadowRadius: 18,
+    },
+    android: {
+      elevation: 2,
+    },
+    default: {
+      shadowColor: '#111827',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.06,
+      shadowRadius: 18,
     },
   })!,
   sheet: Platform.select<ViewStyle>({
     ios: {
       shadowColor: '#111827',
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 12,
+      shadowOffset: { width: 0, height: -6 },
+      shadowOpacity: 0.14,
+      shadowRadius: 24,
     },
     android: {
-      elevation: 12,
+      elevation: 16,
     },
     default: {
       shadowColor: '#111827',
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 12,
+      shadowOffset: { width: 0, height: -6 },
+      shadowOpacity: 0.14,
+      shadowRadius: 24,
     },
   })!,
 };
 
+export function getGlassCardStyle(isDark: boolean): ViewStyle {
+  return {
+    backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+    borderColor: isDark ? '#374151' : '#E5E7EB',
+    borderWidth: 1,
+    borderRadius: RADII.xl,
+    ...SHADOWS.sm,
+  };
+}
+
+export function getGlassDockStyle(isDark: boolean): ViewStyle {
+  return {
+    backgroundColor: isDark ? '#111827' : '#FFFFFF',
+    borderColor: isDark ? '#374151' : '#E5E7EB',
+    borderWidth: 1,
+    borderRadius: RADII.full,
+    ...SHADOWS.md,
+  };
+}
+
+export function getGlassKeyStyle(isDark: boolean): ViewStyle {
+  return {
+    backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+    borderColor: isDark ? '#374151' : '#E5E7EB',
+    borderWidth: 1,
+    borderRadius: RADII.full,
+    ...SHADOWS.sm,
+  };
+}
+
 /**
- * Generates responsive typography styles matching the VeloCall Design System tokens,
+ * Generates responsive typography styles matching the LeadCare Design System tokens,
  * scaled with `react-native-fluid-styles` (`r.ms`) so 360px, 390px, 430px, and >=768px
  * viewports stay crisp and proportional.
  */
@@ -554,7 +630,7 @@ export function getTypography(r: ResponsiveAPI): Record<
 }
 
 /**
- * Spacing helper aligned to VeloCall gutter tokens (4, 8, 12, 16, 24, 32)
+ * Spacing helper aligned to LeadCare gutter tokens (4, 8, 12, 16, 24, 32)
  * scaled fluidly with `r.ms`.
  */
 export function getGutters(r: ResponsiveAPI) {

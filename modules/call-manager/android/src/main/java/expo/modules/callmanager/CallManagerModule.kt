@@ -2,12 +2,17 @@ package expo.modules.callmanager
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.CallLog
+import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
@@ -19,11 +24,77 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.util.Calendar
 import kotlin.math.abs
 
 class CallManagerModule : Module() {
   companion object {
-    private const val TAG = "VeloCallManager"
+    private const val TAG = "LeadCareManager"
+    private var lastForegroundTriggerTime: Long = 0L
+
+    fun hasOverlayPermission(ctx: Context): Boolean {
+      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        Settings.canDrawOverlays(ctx)
+      } else {
+        true
+      }
+    }
+
+    fun openOverlaySettings(ctx: Context): Boolean {
+      return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${ctx.packageName}")
+          ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          ctx.startActivity(intent)
+          true
+        } else {
+          false
+        }
+      } catch (e: Exception) {
+        try {
+          val fallback = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          ctx.startActivity(fallback)
+          true
+        } catch (err: Exception) {
+          Log.w(TAG, "Cannot open overlay settings: ${err.message}")
+          false
+        }
+      }
+    }
+
+    fun bringAppToForeground(ctx: Context, phoneNumber: String? = null) {
+      val now = System.currentTimeMillis()
+      if (now - lastForegroundTriggerTime < 800L) {
+        return
+      }
+      lastForegroundTriggerTime = now
+
+      try {
+        val launchIntent = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
+          addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+              Intent.FLAG_ACTIVITY_SINGLE_TOP or
+              Intent.FLAG_ACTIVITY_CLEAR_TOP or
+              Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+          )
+          putExtra("from_call_overlay", true)
+          if (!phoneNumber.isNullOrBlank()) {
+            putExtra("phone_number", phoneNumber)
+          }
+        }
+        if (launchIntent != null) {
+          ctx.startActivity(launchIntent)
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "Could not bring app to foreground: ${e.message}")
+      }
+    }
   }
 
   private var telephonyCallback: Any? = null
@@ -65,13 +136,31 @@ class CallManagerModule : Module() {
         "CALL_PHONE" to hasPermission(ctx, Manifest.permission.CALL_PHONE),
         "READ_PHONE_STATE" to hasPermission(ctx, Manifest.permission.READ_PHONE_STATE),
         "READ_CALL_LOG" to hasPermission(ctx, Manifest.permission.READ_CALL_LOG),
+        "READ_CONTACTS" to hasPermission(ctx, Manifest.permission.READ_CONTACTS),
         "RECORD_AUDIO" to hasPermission(ctx, Manifest.permission.RECORD_AUDIO),
         "POST_NOTIFICATIONS" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
           hasPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
         } else {
           true
-        }
+        },
+        "SYSTEM_ALERT_WINDOW" to hasOverlayPermission(ctx)
       )
+    }
+
+    Function("canDrawOverlays") {
+      val ctx = appContext.reactContext ?: return@Function false
+      hasOverlayPermission(ctx)
+    }
+
+    Function("requestOverlayPermission") {
+      val ctx = appContext.reactContext ?: return@Function false
+      openOverlaySettings(ctx)
+    }
+
+    Function("bringAppToForeground") {
+      val ctx = appContext.reactContext ?: return@Function false
+      bringAppToForeground(ctx, activePhoneNumber)
+      true
     }
 
     Function("openAppSettings") {
@@ -105,6 +194,7 @@ class CallManagerModule : Module() {
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         ctx.startActivity(intent)
+
         promise.resolve(true)
       } catch (e: Exception) {
         pendingOutgoingPhone = null
@@ -114,20 +204,30 @@ class CallManagerModule : Module() {
 
     Function("pauseRecording") {
       val ctx = appContext.reactContext ?: return@Function false
-      val intent = Intent(ctx, CallRecordingService::class.java).apply {
-        action = CallRecordingService.ACTION_PAUSE_RECORDING
+      try {
+        val intent = Intent(ctx, CallRecordingService::class.java).apply {
+          action = CallRecordingService.ACTION_PAUSE_RECORDING
+        }
+        ctx.startService(intent)
+        true
+      } catch (e: Exception) {
+        Log.w(TAG, "pauseRecording failed: ${e.message}")
+        false
       }
-      ctx.startService(intent)
-      true
     }
 
     Function("resumeRecording") {
       val ctx = appContext.reactContext ?: return@Function false
-      val intent = Intent(ctx, CallRecordingService::class.java).apply {
-        action = CallRecordingService.ACTION_RESUME_RECORDING
+      try {
+        val intent = Intent(ctx, CallRecordingService::class.java).apply {
+          action = CallRecordingService.ACTION_RESUME_RECORDING
+        }
+        ctx.startService(intent)
+        true
+      } catch (e: Exception) {
+        Log.w(TAG, "resumeRecording failed: ${e.message}")
+        false
       }
-      ctx.startService(intent)
-      true
     }
 
     Function("stopRecording") {
@@ -151,6 +251,84 @@ class CallManagerModule : Module() {
         promise.resolve(results)
       } catch (e: Exception) {
         promise.reject("E_CALL_LOG_QUERY", "Failed to query device call logs: ${e.message}", e)
+      }
+    }
+
+    AsyncFunction("getDeviceContacts") { limit: Int?, promise: Promise ->
+      val ctx = reactContext
+      if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) {
+        promise.resolve(emptyList<Map<String, Any?>>())
+        return@AsyncFunction
+      }
+
+      try {
+        val results = queryDeviceContacts(ctx, (limit ?: 1000).coerceIn(1, 5000))
+        promise.resolve(results)
+      } catch (e: Exception) {
+        Log.w(TAG, "Error querying device contacts: ${e.message}")
+        promise.resolve(emptyList<Map<String, Any?>>())
+      }
+    }
+
+    AsyncFunction("showDatePicker") { initialTimestampMs: Double?, promise: Promise ->
+      val activity = appContext.currentActivity ?: run {
+        promise.reject("E_NO_ACTIVITY", "Current activity not available", null)
+        return@AsyncFunction
+      }
+
+      activity.runOnUiThread {
+        val cal = Calendar.getInstance()
+        if (initialTimestampMs != null && initialTimestampMs > 0.0) {
+          cal.timeInMillis = initialTimestampMs.toLong()
+        }
+        val y = cal.get(Calendar.YEAR)
+        val m = cal.get(Calendar.MONTH)
+        val d = cal.get(Calendar.DAY_OF_MONTH)
+
+        val picker = DatePickerDialog(activity, { _, year, month, dayOfMonth ->
+          promise.resolve(
+            mapOf(
+              "year" to year,
+              "month" to month,
+              "day" to dayOfMonth
+            )
+          )
+        }, y, m, d)
+
+        picker.setOnCancelListener {
+          promise.resolve(null)
+        }
+        picker.show()
+      }
+    }
+
+    AsyncFunction("showTimePicker") { initialTimestampMs: Double?, is24Hour: Boolean?, promise: Promise ->
+      val activity = appContext.currentActivity ?: run {
+        promise.reject("E_NO_ACTIVITY", "Current activity not available", null)
+        return@AsyncFunction
+      }
+
+      activity.runOnUiThread {
+        val cal = Calendar.getInstance()
+        if (initialTimestampMs != null && initialTimestampMs > 0.0) {
+          cal.timeInMillis = initialTimestampMs.toLong()
+        }
+        val h = cal.get(Calendar.HOUR_OF_DAY)
+        val min = cal.get(Calendar.MINUTE)
+
+        val picker = TimePickerDialog(activity, { _, hourOfDay, minute ->
+          promise.resolve(
+            mapOf(
+              "hour" to hourOfDay,
+              "minute" to minute
+            )
+          )
+        }, h, min, is24Hour ?: false)
+
+        picker.setOnCancelListener {
+          promise.resolve(null)
+        }
+        picker.show()
       }
     }
   }
@@ -258,16 +436,28 @@ class CallManagerModule : Module() {
         callStartTimeMs = System.currentTimeMillis()
 
         val ctx = appContext.reactContext
-        if (ctx != null && hasPermission(ctx, Manifest.permission.RECORD_AUDIO)) {
-          val normalized = normalizeDigits(resolvedPhone)
-          val targetFile = CallRecordingService.buildTargetFile(ctx, normalized, callStartTimeMs)
-          currentRecordingPath = targetFile.absolutePath
-          val serviceIntent = Intent(ctx, CallRecordingService::class.java).apply {
-            action = CallRecordingService.ACTION_START_RECORDING
-            putExtra(CallRecordingService.EXTRA_OUTPUT_PATH, targetFile.absolutePath)
-            putExtra(CallRecordingService.EXTRA_PHONE_NUMBER, resolvedPhone)
+        if (ctx != null) {
+          try {
+            val normalized = normalizeDigits(resolvedPhone)
+            val hasMic = hasPermission(ctx, Manifest.permission.RECORD_AUDIO)
+            val targetFile = if (hasMic) CallRecordingService.buildTargetFile(ctx, normalized, callStartTimeMs) else null
+            currentRecordingPath = targetFile?.absolutePath
+            val serviceIntent = Intent(ctx, CallRecordingService::class.java).apply {
+              action = CallRecordingService.ACTION_START_RECORDING
+              if (targetFile != null) {
+                putExtra(CallRecordingService.EXTRA_OUTPUT_PATH, targetFile.absolutePath)
+              }
+              putExtra(CallRecordingService.EXTRA_PHONE_NUMBER, resolvedPhone)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+              ContextCompat.startForegroundService(ctx, serviceIntent)
+            } else {
+              ctx.startService(serviceIntent)
+            }
+          } catch (e: Exception) {
+            Log.w(TAG, "Could not start CallRecordingService on offhook: ${e.message}", e)
+            currentRecordingPath = null
           }
-          ContextCompat.startForegroundService(ctx, serviceIntent)
         } else {
           currentRecordingPath = null
         }
@@ -317,8 +507,8 @@ class CallManagerModule : Module() {
           )
         )
 
-        if (wasOffhook && ctx != null) {
-          bringAppToForeground(ctx)
+        if (ctx != null) {
+          bringAppToForeground(ctx, resolvedPhone)
         }
 
         hadRinging = false
@@ -332,32 +522,13 @@ class CallManagerModule : Module() {
 
   private fun stopRecordingService() {
     val ctx = appContext.reactContext ?: return
-    if (CallRecordingService.isRecordingActive) {
-      try {
-        val stopIntent = Intent(ctx, CallRecordingService::class.java).apply {
-          action = CallRecordingService.ACTION_STOP_RECORDING
-        }
-        ctx.startService(stopIntent)
-      } catch (e: Exception) {
-        Log.w(TAG, "Error stopping recording service: ${e.message}")
-      }
-    }
-  }
-
-  private fun bringAppToForeground(ctx: Context) {
     try {
-      val launchIntent = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
-        addFlags(
-          Intent.FLAG_ACTIVITY_NEW_TASK or
-            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-        )
+      val stopIntent = Intent(ctx, CallRecordingService::class.java).apply {
+        action = CallRecordingService.ACTION_STOP_RECORDING
       }
-      if (launchIntent != null) {
-        ctx.startActivity(launchIntent)
-      }
+      ctx.startService(stopIntent)
     } catch (e: Exception) {
-      Log.w(TAG, "Could not bring app to foreground: ${e.message}")
+      Log.w(TAG, "Error stopping recording service: ${e.message}")
     }
   }
 
@@ -441,6 +612,54 @@ class CallManagerModule : Module() {
             "recordingPath" to matchingRecording
           )
         )
+      }
+    }
+    return list
+  }
+
+  private fun queryDeviceContacts(ctx: Context, limit: Int): List<Map<String, Any?>> {
+    val list = mutableListOf<Map<String, Any?>>()
+    val projection = arrayOf(
+      ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+      ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+      ContactsContract.CommonDataKinds.Phone.NUMBER
+    )
+
+    val cursor = ctx.contentResolver.query(
+      ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+      projection,
+      null,
+      null,
+      "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+    ) ?: return list
+
+    val seenPhones = mutableSetOf<String>()
+
+    cursor.use { c ->
+      val idIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+      val nameIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+      val numIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+
+      while (c.moveToNext() && list.size < limit) {
+        val rawId = if (idIdx >= 0) c.getString(idIdx) else "${list.size}"
+        val name = if (nameIdx >= 0) c.getString(nameIdx) else null
+        val number = if (numIdx >= 0) c.getString(numIdx) else null
+
+        if (!number.isNullOrBlank()) {
+          val cleanNum = number.trim()
+          val digits = normalizeDigits(cleanNum)
+          val suffix = if (digits.length > 10) digits.takeLast(10) else digits
+          if (suffix.isNotEmpty() && !seenPhones.contains(suffix)) {
+            seenPhones.add(suffix)
+            list.add(
+              mapOf(
+                "id" to "device-c-$rawId-${list.size}",
+                "name" to (name?.takeIf { it.isNotBlank() } ?: cleanNum),
+                "phone" to cleanNum
+              )
+            )
+          }
+        }
       }
     }
     return list

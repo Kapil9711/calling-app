@@ -1,0 +1,13 @@
+{
+  "folders": [
+	{
+		"name": "stitch_mobile_crm_dialer_suite",
+		"path": "../../../Downloads/stitch_mobile_crm_dialer_suite"
+	},
+	{
+		"name": "calling-app",
+		"path": ".."
+	}
+],
+  "settings": {}
+}

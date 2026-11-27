@@ -14,7 +14,6 @@ export default function ContactsRoute() {
       embeddedInTablet={r.isTablet}
       onStartCall={(params) => {
         startCall(params);
-        router.push('/active-call');
       }}
       onOpenContactDetail={(params) => {
         router.push({

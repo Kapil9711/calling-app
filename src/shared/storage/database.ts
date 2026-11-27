@@ -2,7 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import { CallLog, CallbackReminder, Contact } from '../types';
 import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from './seedData';
 
-const DB_NAME = 'velocall_crm.db';
+const DB_NAME = 'leadcare_crm.db';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -186,21 +186,15 @@ export async function initDatabase(): Promise<{
       // Column already exists
     }
 
-    const countRow = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) as count FROM contacts',
-    );
-    if (!countRow || countRow.count === 0) {
-      await db.withTransactionAsync(async () => {
-        for (const c of SEED_CONTACTS) {
-          await insertContactRow(db, c);
-        }
-        for (const log of SEED_CALL_LOGS) {
-          await insertCallLogRow(db, log);
-        }
-        for (const rem of SEED_REMINDERS) {
-          await insertReminderRow(db, rem);
-        }
-      });
+    // Purge any legacy dummy seed rows completely per user request
+    try {
+      await db.execAsync(`
+        DELETE FROM contacts WHERE id LIKE 'contact-%';
+        DELETE FROM call_logs WHERE id LIKE 'call-aarav%' OR id LIKE 'call-priya%' OR id LIKE 'call-karan%' OR id LIKE 'call-neha%' OR id LIKE 'call-rohan%' OR id LIKE 'seed-%';
+        DELETE FROM reminders WHERE contact_name IN ('Aarav Mehta', 'Priya Sharma', 'Rohan Kapoor');
+      `);
+    } catch {
+      // Ignore if clean
     }
 
     const [contactRows, callRows, reminderRows] = await Promise.all([
@@ -215,7 +209,7 @@ export async function initDatabase(): Promise<{
       reminders: reminderRows.map(mapReminder),
     };
   } catch (error) {
-    console.warn('[VeloCall SQLite] Falling back to seeded in-memory data:', error);
+    console.warn('[LeadCare SQLite] Falling back to seeded in-memory data:', error);
     return {
       contacts: SEED_CONTACTS,
       callLogs: SEED_CALL_LOGS,
@@ -293,7 +287,7 @@ export async function persistContact(contact: Contact): Promise<void> {
     const db = await getDatabase();
     await insertContactRow(db, contact);
   } catch (error) {
-    console.warn('[VeloCall SQLite] persistContact skipped:', error);
+    console.warn('[LeadCare SQLite] persistContact skipped:', error);
   }
 }
 
@@ -302,7 +296,7 @@ export async function persistCallLog(log: CallLog): Promise<void> {
     const db = await getDatabase();
     await insertCallLogRow(db, log);
   } catch (error) {
-    console.warn('[VeloCall SQLite] persistCallLog skipped:', error);
+    console.warn('[LeadCare SQLite] persistCallLog skipped:', error);
   }
 }
 
@@ -311,7 +305,7 @@ export async function persistReminder(rem: CallbackReminder): Promise<void> {
     const db = await getDatabase();
     await insertReminderRow(db, rem);
   } catch (error) {
-    console.warn('[VeloCall SQLite] persistReminder skipped:', error);
+    console.warn('[LeadCare SQLite] persistReminder skipped:', error);
   }
 }
 
@@ -320,7 +314,7 @@ export async function persistReminderCompleted(id: string): Promise<void> {
     const db = await getDatabase();
     await db.runAsync('UPDATE reminders SET completed = 1 WHERE id = ?', [id]);
   } catch (error) {
-    console.warn('[VeloCall SQLite] persistReminderCompleted skipped:', error);
+    console.warn('[LeadCare SQLite] persistReminderCompleted skipped:', error);
   }
 }
 
@@ -363,6 +357,6 @@ export async function saveThemePreference(
       [key, value],
     );
   } catch (error) {
-    console.warn('[VeloCall SQLite] saveThemePreference skipped:', error);
+    console.warn('[LeadCare SQLite] saveThemePreference skipped:', error);
   }
 }

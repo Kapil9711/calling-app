@@ -25,6 +25,11 @@ declare module 'react-native-fluid-styles' {
     onError: string;
     errorContainer: string;
     onErrorContainer: string;
+    // Ambient canvas & frosted glassmorphic surface tokens
+    ambientCanvas: string;
+    glassSurface: string;
+    glassBorder: string;
+    glassDock: string;
     // Active Call dark palette always accessible regardless of global scheme
     activeCallBg: string;
     activeCallSurfaceLow: string;

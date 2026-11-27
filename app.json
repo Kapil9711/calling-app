@@ -1,26 +1,38 @@
 {
   "expo": {
-    "name": "VeloCall",
-    "slug": "velocall",
+    "name": "LeadCare",
+    "slug": "leadcare",
     "version": "1.0.0",
     "orientation": "default",
-    "scheme": "velocall",
+    "scheme": "leadcare",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.velocall.crm"
+      "bundleIdentifier": "com.leadcare.crm"
     },
     "android": {
-      "package": "com.velocall.crm",
+      "package": "com.leadcare.crm",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6D28D9"
+      },
       "permissions": [
         "android.permission.CALL_PHONE",
         "android.permission.READ_PHONE_STATE",
         "android.permission.READ_CALL_LOG",
+        "android.permission.READ_CONTACTS",
         "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
-        "android.permission.FOREGROUND_SERVICE_PHONE_CALL"
+        "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+        "android.permission.MANAGE_OWN_CALLS",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [

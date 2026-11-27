@@ -119,59 +119,66 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-panel { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px -6px rgba(17, 24, 39, 0.06); }
+    .glass-dock { background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 32px -8px rgba(17, 24, 39, 0.12); }
+    .ambient-canvas { background-color: #F4F2FA; background-image: radial-gradient(at 12% 10%, rgba(124, 58, 237, 0.14) 0px, transparent 48%), radial-gradient(at 88% 20%, rgba(167, 139, 250, 0.18) 0px, transparent 45%), radial-gradient(at 70% 80%, rgba(124, 58, 237, 0.10) 0px, transparent 50%); }
+  </style>
 </head>
-<body class="bg-light-surface-dim text-light-on-surface font-body antialiased">
-  <div class="min-h-[884px] max-w-md mx-auto bg-light-surface-dim flex flex-col pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <!-- Top App Bar -->
-    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between">
-      <div class="flex items-center gap-gutter-sm">
-        <div class="w-8 h-8 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">headset_mic</span>
+<body class="ambient-canvas text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Floating Glass Top Bar -->
+    <header class="sticky top-0 z-20 px-page-margin pt-gutter-md pb-gutter-sm">
+      <div class="glass-dock border border-light-surface rounded-full px-gutter-lg py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-full bg-light-primary flex items-center justify-center text-light-on-primary shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Call Logs</span>
         </div>
-        <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Call Logs</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container bg-light-primary-container px-gutter-md py-1 rounded-full tabular-nums">148 today</span>
       </div>
-      <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface bg-light-surface-container px-gutter-md py-1 rounded-full tabular-nums">148 today</span>
     </header>
 
     <!-- Search & Horizontal Filter Chips -->
-    <section class="bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+    <section class="px-page-margin pt-gutter-sm pb-gutter-xs flex flex-col gap-gutter-sm">
       <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col w-full">
         <span class="sr-only">Search calls</span>
-        <div class="relative flex items-center">
-          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
-          <input type="search" placeholder="Search by phone, name, or tag..." class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-dim pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+        <div class="relative flex items-center glass-panel border border-light-surface rounded-full">
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-4 pointer-events-none">search</span>
+          <input type="search" placeholder="Search phone, name, or tag..." class="min-h-[44px] w-full rounded-full border-0 bg-transparent pl-11 pr-gutter-lg py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0 focus:outline-none">
         </div>
       </label>
 
       <div class="flex items-center gap-gutter-xs overflow-x-auto pb-1" role="group" aria-label="Call log filters">
-        <button type="button" data-component-id="chip-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-primary-container border border-light-primary text-light-on-primary-container font-label text-label-md">
+        <button type="button" data-component-id="chip-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-primary-container border border-light-primary text-light-on-primary-container font-label text-label-md shadow-sm">
           <span data-design-text-token="label-md">All</span>
         </button>
-        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md">
+        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full glass-panel border border-light-surface text-light-on-surface hover:text-light-primary font-label text-label-md">
           <span data-design-text-token="label-md">Follow-up</span>
         </button>
-        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md">
+        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full glass-panel border border-light-surface text-light-on-surface hover:text-light-primary font-label text-label-md">
           <span data-design-text-token="label-md">Recorded</span>
         </button>
-        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md">
+        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full glass-panel border border-light-surface text-light-on-surface hover:text-light-primary font-label text-label-md">
           <span data-design-text-token="label-md">Missed</span>
         </button>
-        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md">
+        <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="shrink-0 min-h-[36px] px-gutter-lg py-1 rounded-full glass-panel border border-light-surface text-light-on-surface hover:text-light-primary font-label text-label-md">
           <span data-design-text-token="label-md">Sales</span>
         </button>
       </div>
     </section>
 
     <!-- Grouped Call Logs List -->
-    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-lg">
       <!-- Today Group -->
       <section class="flex flex-col gap-gutter-sm">
-        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider px-gutter-xs">Today</h2>
+        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface/75 uppercase tracking-wider px-gutter-xs">Today</h2>
 
-        <a href="#contact-aarav" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change shadow-sm">
-          <div class="flex items-start gap-gutter-md min-w-0">
-            <span class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+        <a href="#contact-aarav" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_made</span>
             </span>
             <div class="min-w-0 flex flex-col gap-0.5">
@@ -180,17 +187,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">2:15 PM · 04:12</p>
             </div>
           </div>
-          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+          <div class="flex flex-col items-end gap-gutter-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full">Follow up</span>
-            <span class="inline-flex items-center gap-1 text-light-primary" aria-label="Has recording">
-              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+            <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-surface/80 text-light-primary" aria-label="Has recording">
+              <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Rec</span>
             </span>
           </div>
         </a>
 
-        <a href="#contact-priya" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change shadow-sm">
-          <div class="flex items-start gap-gutter-md min-w-0">
-            <span class="w-10 h-10 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+        <a href="#contact-priya" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-11 h-11 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_received</span>
             </span>
             <div class="min-w-0 flex flex-col gap-0.5">
@@ -199,17 +207,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">11:42 AM · 06:48</p>
             </div>
           </div>
-          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+          <div class="flex flex-col items-end gap-gutter-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-0.5 rounded-full">Sale</span>
-            <span class="inline-flex items-center gap-1 text-light-primary" aria-label="Has recording">
-              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+            <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-surface/80 text-light-primary" aria-label="Has recording">
+              <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Rec</span>
             </span>
           </div>
         </a>
 
-        <a href="#contact-karan" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change shadow-sm">
-          <div class="flex items-start gap-gutter-md min-w-0">
-            <span class="w-10 h-10 rounded-full bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+        <a href="#contact-karan" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-11 h-11 rounded-full bg-error-container text-on-error-container flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_missed</span>
             </span>
             <div class="min-w-0 flex flex-col gap-0.5">
@@ -218,7 +227,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">10:08 AM · 00:00</p>
             </div>
           </div>
-          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+          <div class="flex flex-col items-end gap-gutter-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-error-container text-on-error-container px-gutter-sm py-0.5 rounded-full">No answer</span>
           </div>
         </a>
@@ -226,11 +235,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- Yesterday Group -->
       <section class="flex flex-col gap-gutter-sm">
-        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider px-gutter-xs">Yesterday</h2>
+        <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface/75 uppercase tracking-wider px-gutter-xs">Yesterday</h2>
 
-        <a href="#contact-neha" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change shadow-sm">
-          <div class="flex items-start gap-gutter-md min-w-0">
-            <span class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+        <a href="#contact-neha" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-11 h-11 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_made</span>
             </span>
             <div class="min-w-0 flex flex-col gap-0.5">
@@ -239,17 +248,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">5:30 PM · 03:24</p>
             </div>
           </div>
-          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+          <div class="flex flex-col items-end gap-gutter-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-warning-container text-on-warning-container px-gutter-sm py-0.5 rounded-full">Callback</span>
-            <span class="inline-flex items-center gap-1 text-light-primary" aria-label="Has recording">
-              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+            <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-surface/80 text-light-primary" aria-label="Has recording">
+              <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Rec</span>
             </span>
           </div>
         </a>
 
-        <a href="#contact-rohan" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change shadow-sm">
-          <div class="flex items-start gap-gutter-md min-w-0">
-            <span class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+        <a href="#contact-rohan" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="glass-panel border border-light-surface rounded-lg p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_made</span>
             </span>
             <div class="min-w-0 flex flex-col gap-0.5">
@@ -258,49 +268,42 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">3:10 PM · 05:05</p>
             </div>
           </div>
-          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+          <div class="flex flex-col items-end gap-gutter-xs shrink-0">
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-sm py-0.5 rounded-full">Interested</span>
-            <span class="inline-flex items-center gap-1 text-light-primary" aria-label="Has recording">
-              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+            <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-surface/80 text-light-primary" aria-label="Has recording">
+              <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Rec</span>
             </span>
           </div>
         </a>
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar (4 tabs) -->
-    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-20 bg-light-surface border-t border-light-outline-variant px-gutter-sm py-gutter-xs">
+    <!-- Floating Glass Bottom Dock (4 tabs) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 left-4 right-4 max-w-[400px] mx-auto z-20 glass-dock border border-light-surface rounded-full px-gutter-sm py-1.5">
       <ul class="grid grid-cols-4 gap-gutter-xs">
         <li>
-          <a href="#dashboard" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Dashboard</span>
+          <a href="#dashboard" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dashboard</span>
           </a>
         </li>
         <li>
-          <a href="#calls" aria-current="page" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-primary">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full bg-light-primary-container">
-              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Calls</span>
+          <a href="#calls" aria-current="page" class="flex flex-col items-center justify-center min-h-[48px] rounded-full bg-light-primary-container text-light-on-primary-container">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Calls</span>
           </a>
         </li>
         <li>
-          <a href="#dialer" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dialpad</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Dialer</span>
+          <a href="#dialer" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dialpad</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Dialer</span>
           </a>
         </li>
         <li>
-          <a href="#contacts" class="flex flex-col items-center justify-center min-h-[52px] rounded-md text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="inline-flex items-center justify-center px-gutter-md py-1 rounded-full">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
-            </span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm mt-0.5">Contacts</span>
+          <a href="#contacts" class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Contacts</span>
           </a>
         </li>
       </ul>

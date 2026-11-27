@@ -1,7 +1,7 @@
 import React from 'react';
 import { Drawer } from 'expo-router/drawer';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
-import { VeloCallDrawerContent } from '../../src/shared/components/DrawerContent';
+import { LeadCareDrawerContent } from '../../src/shared/components/DrawerContent';
 
 export default function DrawerLayout() {
   const r = useResponsive();
@@ -9,7 +9,7 @@ export default function DrawerLayout() {
 
   return (
     <Drawer
-      drawerContent={(props) => <VeloCallDrawerContent {...props} />}
+      drawerContent={(props) => <LeadCareDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
         drawerType: 'front',
@@ -22,7 +22,7 @@ export default function DrawerLayout() {
         overlayColor: 'rgba(17, 24, 39, 0.45)',
       }}
     >
-      <Drawer.Screen name="(tabs)" options={{ title: 'VeloCall' }} />
+      <Drawer.Screen name="(tabs)" options={{ title: 'LeadCare' }} />
       <Drawer.Screen name="settings" options={{ title: 'Settings' }} />
     </Drawer>
   );

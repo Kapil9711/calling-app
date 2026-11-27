@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { CallManager } from '../../modules/callManager';
+import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import { formatDuration, getInitials } from '../../shared/utils/formatters';
 
@@ -111,12 +112,12 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
       StyleSheet.create({
         safeArea: {
           flex: 1,
-          backgroundColor: colors.activeCallBg,
+          backgroundColor: '#0B0F19',
         },
         container: {
           flex: 1,
           width: '100%',
-          maxWidth: 460,
+          maxWidth: 440,
           alignSelf: 'center',
           paddingHorizontal: gutters.pageMargin,
           paddingVertical: gutters.xl,
@@ -132,41 +133,73 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           alignItems: 'center',
           gap: gutters.sm,
           paddingHorizontal: gutters.lg,
-          paddingVertical: 5,
+          paddingVertical: 6,
           borderRadius: RADII.full,
           backgroundColor: isRecordingPaused
-            ? colors.activeCallSurface
-            : colors.errorContainer,
+            ? 'rgba(31, 41, 55, 0.7)'
+            : 'rgba(239, 68, 68, 0.2)',
+          borderWidth: 1,
+          borderColor: isRecordingPaused
+            ? 'rgba(255, 255, 255, 0.1)'
+            : 'rgba(239, 68, 68, 0.35)',
         },
         recDot: {
-          width: 10,
-          height: 10,
+          width: 8,
+          height: 8,
           borderRadius: RADII.full,
-          backgroundColor: isRecordingPaused ? colors.activeCallTextMuted : colors.danger,
+          backgroundColor: isRecordingPaused ? colors.activeCallTextMuted : '#EF4444',
         },
         recText: {
           ...typo.labelMd,
           color: isRecordingPaused
-            ? colors.activeCallText
-            : colors.onErrorContainer,
+            ? colors.activeCallTextMuted
+            : '#FCA5A5',
+          fontWeight: '600',
+        },
+        timerRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.sm,
+          marginTop: 2,
         },
         timerText: {
           ...typo.headlineMd,
           fontFamily: 'SourceCodePro_500Medium',
           color: colors.activeCallText,
           fontVariant: ['tabular-nums'],
+          fontSize: 22,
+        },
+        equalizerBars: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 2,
+          height: 16,
+        },
+        eqBar: {
+          width: 2.5,
+          backgroundColor: colors.activeCallPrimary,
+          borderRadius: RADII.full,
         },
         centerSection: {
           alignItems: 'center',
           gap: gutters.md,
           paddingVertical: gutters.lg,
         },
+        outerGlowCircle: {
+          width: 128,
+          height: 128,
+          borderRadius: RADII.full,
+          borderWidth: 1,
+          borderColor: 'rgba(164, 118, 255, 0.3)',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
         avatar: {
-          width: r.ms(96),
-          height: r.ms(96),
+          width: 96,
+          height: 96,
           borderRadius: RADII.full,
           backgroundColor: colors.activeCallPrimaryContainer,
-          borderWidth: 1,
+          borderWidth: 1.5,
           borderColor: colors.activeCallPrimary,
           alignItems: 'center',
           justifyContent: 'center',
@@ -175,11 +208,13 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
         avatarText: {
           ...typo.displayLgMobile,
           color: colors.activeCallOnPrimaryContainer,
+          fontWeight: '700',
         },
         callerName: {
           ...typo.displayLgMobile,
           color: colors.activeCallText,
           textAlign: 'center',
+          fontWeight: '700',
         },
         callerPhone: {
           ...typo.monoMd,
@@ -197,16 +232,21 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           paddingVertical: 5,
           borderRadius: RADII.full,
           backgroundColor: colors.activeCallSecondary,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.1)',
         },
         secondaryPillText: {
           ...typo.labelMd,
           color: colors.activeCallOnSecondary,
+          fontWeight: '600',
         },
         neutralPill: {
           paddingHorizontal: gutters.md,
           paddingVertical: 5,
           borderRadius: RADII.full,
-          backgroundColor: colors.activeCallSurface,
+          backgroundColor: 'rgba(31, 41, 55, 0.7)',
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.1)',
         },
         neutralPillText: {
           ...typo.labelMd,
@@ -214,23 +254,24 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
         },
         inlineBox: {
           width: '100%',
-          maxWidth: 320,
-          backgroundColor: colors.activeCallSurfaceLow,
+          backgroundColor: 'rgba(31, 41, 55, 0.65)',
           borderWidth: 1,
-          borderColor: colors.activeCallBorder,
-          borderRadius: RADII.md,
+          borderColor: 'rgba(255, 255, 255, 0.12)',
+          borderRadius: RADII.xl,
           padding: gutters.md,
           gap: gutters.sm,
+          ...SHADOWS.md,
         },
         quickNoteInput: {
           ...typo.bodyMd,
           color: colors.activeCallText,
-          minHeight: 44,
+          minHeight: 50,
         },
         dtmfDisplay: {
           ...typo.monoMd,
           color: colors.activeCallText,
           textAlign: 'center',
+          fontWeight: '600',
         },
         dtmfGrid: {
           flexDirection: 'row',
@@ -239,29 +280,41 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           gap: 8,
         },
         dtmfKey: {
-          width: 60,
-          height: 40,
-          borderRadius: RADII.sm,
-          backgroundColor: colors.activeCallSurface,
+          width: 58,
+          height: 42,
+          borderRadius: RADII.full,
+          backgroundColor: 'rgba(55, 65, 81, 0.8)',
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.1)',
           alignItems: 'center',
           justifyContent: 'center',
         },
         dtmfKeyText: {
           ...typo.titleSm,
           color: colors.activeCallText,
+          fontWeight: '600',
         },
         bottomSection: {
           alignItems: 'center',
-          gap: gutters.xl,
-          paddingBottom: gutters.md,
+          gap: gutters.lg,
+          paddingBottom: gutters.sm,
+          width: '100%',
+        },
+        // Dark Glass Control Deck
+        controlDeck: {
+          width: '100%',
+          backgroundColor: 'rgba(31, 41, 55, 0.55)',
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.12)',
+          borderRadius: 20,
+          padding: gutters.lg,
         },
         controlsGrid: {
           width: '100%',
-          maxWidth: 320,
           flexDirection: 'row',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
-          rowGap: gutters.lg,
+          rowGap: gutters.md,
         },
         controlItem: {
           width: '30%',
@@ -269,33 +322,35 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
           gap: gutters.xs,
         },
         controlCircle: {
-          width: r.isSmallPhone ? 58 : 64,
-          height: r.isSmallPhone ? 58 : 64,
+          width: 56,
+          height: 56,
           borderRadius: RADII.full,
           borderWidth: 1,
           alignItems: 'center',
           justifyContent: 'center',
+          ...SHADOWS.sm,
         },
         controlLabel: {
-          ...typo.labelMd,
+          ...typo.labelSm,
           color: colors.activeCallTextMuted,
           textAlign: 'center',
+          fontSize: 11,
         },
         endCallBtn: {
           minHeight: 56,
           width: '100%',
-          maxWidth: 320,
           borderRadius: RADII.full,
-          backgroundColor: colors.danger,
+          backgroundColor: '#DC2626',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: gutters.sm,
-          ...SHADOWS.md,
+          ...SHADOWS.lg,
         },
         endCallText: {
           ...typo.titleMd,
-          color: colors.onError,
+          color: '#FFFFFF',
+          fontWeight: '700',
         },
       }),
     [r, colors, gutters, typo, isRecordingPaused],
@@ -364,12 +419,14 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AmbientCanvas isDark={true} />
+
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.container}>
-          {/* Top Recording Status & Timer */}
+          {/* Top Recording Status & Timer with Equalizer */}
           <View style={styles.topSection}>
             <View style={styles.recBadge}>
               <Animated.View style={[styles.recDot, { opacity: pulseAnim }]} />
@@ -381,15 +438,28 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
                   : 'Recording Active'}
               </Text>
             </View>
-            <Text style={styles.timerText}>{formatDuration(elapsedSeconds)}</Text>
+            <View style={styles.timerRow}>
+              <Text style={styles.timerText}>{formatDuration(elapsedSeconds)}</Text>
+              {!isRecordingPaused && !isOnHold ? (
+                <View style={styles.equalizerBars}>
+                  <View style={[styles.eqBar, { height: 8 }]} />
+                  <View style={[styles.eqBar, { height: 16 }]} />
+                  <View style={[styles.eqBar, { height: 12 }]} />
+                  <View style={[styles.eqBar, { height: 16 }]} />
+                  <View style={[styles.eqBar, { height: 8 }]} />
+                </View>
+              ) : null}
+            </View>
           </View>
 
-          {/* Center Caller Identity */}
+          {/* Center Spatial Glowing Caller Card */}
           <View style={styles.centerSection}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {getInitials(activeCall.contactName)}
-              </Text>
+            <View style={styles.outerGlowCircle}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {getInitials(activeCall.contactName)}
+                </Text>
+              </View>
             </View>
             <View style={{ alignItems: 'center', gap: 4 }}>
               <Text style={styles.callerName}>{activeCall.contactName}</Text>
@@ -444,42 +514,44 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
             ) : null}
           </View>
 
-          {/* Bottom Controls: 3x2 Circular Action Grid + End Call */}
+          {/* Bottom Frosted Glass Control Deck + Large Red End Call */}
           <View style={styles.bottomSection}>
-            <View style={styles.controlsGrid}>
-              {controls.map(({ key, label, active, onPress, Icon }) => (
-                <Pressable
-                  key={key}
-                  onPress={onPress}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={styles.controlItem}
-                >
-                  <View
-                    style={[
-                      styles.controlCircle,
-                      {
-                        backgroundColor: active
-                          ? colors.activeCallPrimaryContainer
-                          : colors.activeCallSurfaceLow,
-                        borderColor: active
-                          ? colors.activeCallPrimary
-                          : colors.activeCallBorder,
-                      },
-                    ]}
+            <View style={styles.controlDeck}>
+              <View style={styles.controlsGrid}>
+                {controls.map(({ key, label, active, onPress, Icon }) => (
+                  <Pressable
+                    key={key}
+                    onPress={onPress}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={styles.controlItem}
                   >
-                    <Icon
-                      size={24}
-                      color={
-                        active
-                          ? colors.activeCallOnPrimaryContainer
-                          : colors.activeCallText
-                      }
-                    />
-                  </View>
-                  <Text style={styles.controlLabel}>{label}</Text>
-                </Pressable>
-              ))}
+                    <View
+                      style={[
+                        styles.controlCircle,
+                        {
+                          backgroundColor: active
+                            ? colors.activeCallPrimaryContainer
+                            : 'rgba(55, 65, 81, 0.75)',
+                          borderColor: active
+                            ? colors.activeCallPrimary
+                            : 'rgba(255, 255, 255, 0.12)',
+                        },
+                      ]}
+                    >
+                      <Icon
+                        size={22}
+                        color={
+                          active
+                            ? colors.activeCallOnPrimaryContainer
+                            : colors.activeCallText
+                        }
+                      />
+                    </View>
+                    <Text style={styles.controlLabel}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
 
             <Pressable
@@ -491,7 +563,7 @@ export function ActiveCallScreen({ onCallEnded }: ActiveCallScreenProps) {
                 pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
               ]}
             >
-              <PhoneOff size={22} color={colors.onError} />
+              <PhoneOff size={22} color="#FFFFFF" />
               <Text style={styles.endCallText}>End Call</Text>
             </Pressable>
           </View>

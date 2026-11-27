@@ -1,7 +1,7 @@
 {
-  "name": "call",
+  "name": "leadcare",
   "version": "1.0.0",
-  "description": "VeloCall CRM Dialer & Call Recording App",
+  "description": "LeadCare CRM Dialer & Call Recording App",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",

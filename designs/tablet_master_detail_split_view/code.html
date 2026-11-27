@@ -119,55 +119,58 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-panel { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px -6px rgba(17, 24, 39, 0.06); }
+    .glass-rail { background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 32px -8px rgba(17, 24, 39, 0.08); }
+    .ambient-canvas { background-color: #F4F2FA; background-image: radial-gradient(at 10% 10%, rgba(124, 58, 237, 0.14) 0px, transparent 48%), radial-gradient(at 90% 18%, rgba(167, 139, 250, 0.18) 0px, transparent 45%), radial-gradient(at 65% 85%, rgba(124, 58, 237, 0.10) 0px, transparent 50%); }
+  </style>
 </head>
-<body class="bg-light-surface-dim text-light-on-surface font-body antialiased">
-  <div class="min-h-[1024px] flex bg-light-surface-dim" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    <!-- Left Collapsible Sidebar Navigation -->
-    <aside id="sidebar" class="min-h-[1024px] w-52 shrink-0 bg-light-surface border-r border-light-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<body class="ambient-canvas text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex p-gutter-md gap-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Floating Glass Collapsible Sidebar Navigation -->
+    <aside id="sidebar" class="min-h-[1024px] w-52 shrink-0 glass-rail border border-light-surface rounded-xl flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="flex flex-col gap-gutter-xl">
-        <!-- Brand & Collapse Toggle -->
         <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs">
           <div class="flex items-center gap-gutter-sm">
-            <div class="w-8 h-8 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary shrink-0">
+            <div class="w-9 h-9 rounded-full bg-light-primary flex items-center justify-center text-light-on-primary shrink-0 shadow-sm">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">headset_mic</span>
             </div>
             <span data-design-text-token="title-md" class="sidebar-label font-headline text-title-md text-light-on-surface">VeloCall</span>
           </div>
-          <button id="collapse-btn" type="button" aria-label="Collapse sidebar" class="w-8 h-8 rounded-md flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+          <button id="collapse-btn" type="button" aria-label="Collapse sidebar" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
           </button>
         </div>
 
-        <!-- Nav Links -->
         <nav aria-label="Tablet navigation">
           <ul class="flex flex-col gap-gutter-xs">
             <li>
-              <a href="#dashboard" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <a href="#dashboard" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-full text-light-on-surface-variant hover:bg-light-surface/70 hover:text-light-on-surface">
                 <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
                 <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Dashboard</span>
               </a>
             </li>
             <li>
-              <a href="#calls" aria-current="page" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md bg-light-primary-container text-light-on-primary-container">
+              <a href="#calls" aria-current="page" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-full bg-light-primary-container text-light-on-primary-container shadow-sm">
                 <span class="material-symbols-outlined text-[20px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
                 <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Call Logs</span>
               </a>
             </li>
             <li>
-              <a href="#dialer" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <a href="#dialer" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-full text-light-on-surface-variant hover:bg-light-surface/70 hover:text-light-on-surface">
                 <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dialpad</span>
                 <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Dialer</span>
               </a>
             </li>
             <li>
-              <a href="#contacts" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <a href="#contacts" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-full text-light-on-surface-variant hover:bg-light-surface/70 hover:text-light-on-surface">
                 <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
                 <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Contacts</span>
               </a>
             </li>
             <li>
-              <a href="#settings" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+              <a href="#settings" class="flex items-center gap-gutter-md min-h-[44px] px-gutter-md rounded-full text-light-on-surface-variant hover:bg-light-surface/70 hover:text-light-on-surface">
                 <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
                 <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg">Settings</span>
               </a>
@@ -176,38 +179,37 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </nav>
       </div>
 
-      <!-- Sync Status Footer -->
-      <div class="px-gutter-sm py-gutter-sm rounded-md bg-light-surface-dim border border-light-outline-variant flex items-center gap-gutter-sm">
+      <div class="px-gutter-md py-gutter-sm rounded-full bg-success-container text-on-success-container flex items-center gap-gutter-sm">
         <span class="w-2 h-2 rounded-full bg-success shrink-0"></span>
-        <span data-design-text-token="label-sm" class="sidebar-label font-label text-label-sm text-light-on-surface-variant">CRM Synced</span>
+        <span data-design-text-token="label-sm" class="sidebar-label font-label text-label-sm">CRM Synced</span>
       </div>
     </aside>
 
     <!-- Master-Detail Split View (40% Left / 60% Right) -->
-    <main class="flex-1 grid grid-cols-10 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <!-- Left Pane (40%): Searchable/Filterable Call Logs List -->
-      <section class="col-span-4 border-r border-light-outline-variant bg-light-surface flex flex-col">
-        <header class="p-gutter-lg border-b border-light-outline-variant flex flex-col gap-gutter-md">
+    <main class="flex-1 grid grid-cols-10 gap-gutter-md min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Left Pane (40%): Floating Glass Call Logs List -->
+      <section class="col-span-4 glass-panel border border-light-surface rounded-xl flex flex-col overflow-hidden">
+        <header class="p-gutter-lg border-b border-light-outline-variant/50 flex flex-col gap-gutter-md">
           <div class="flex items-center justify-between">
             <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Call Logs</h1>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">148 today</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary-container bg-light-primary-container px-gutter-sm py-0.5 rounded-full tabular-nums">148 today</span>
           </div>
 
           <label class="relative flex items-center">
             <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
-            <input type="search" placeholder="Search phone, name, tag..." class="min-h-[40px] w-full rounded-md border border-light-outline-variant bg-light-surface-dim pl-9 pr-gutter-md py-1 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            <input type="search" placeholder="Search phone, name, tag..." class="min-h-[40px] w-full rounded-full border border-light-outline-variant/70 bg-light-surface/80 pl-9 pr-gutter-md py-1 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
           </label>
 
           <div class="flex items-center gap-gutter-xs overflow-x-auto pb-1">
-            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">All</button>
-            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Follow-up</button>
-            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">Recorded</button>
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-primary-container border border-light-primary text-light-on-primary-container font-label text-label-sm">All</button>
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface-variant font-label text-label-sm">Follow-up</button>
+            <button type="button" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface-variant font-label text-label-sm">Recorded</button>
           </div>
         </header>
 
-        <div class="flex-1 divide-y divide-light-outline-variant">
+        <div class="flex-1 p-gutter-sm flex flex-col gap-gutter-xs">
           <!-- Selected Row -->
-          <button type="button" class="w-full text-left p-gutter-lg bg-light-primary-container border-l-2 border-light-primary flex items-start justify-between gap-gutter-sm">
+          <button type="button" class="w-full text-left p-gutter-md rounded-lg bg-light-primary-container border border-light-primary/30 flex items-start justify-between gap-gutter-sm shadow-sm">
             <div class="min-w-0 flex flex-col gap-0.5">
               <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Aarav Mehta</span>
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-primary-container tabular-nums">+91 70871 80445</span>
@@ -216,7 +218,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-surface text-light-on-primary-container px-gutter-sm py-0.5 rounded-full shrink-0">Follow up</span>
           </button>
 
-          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+          <button type="button" class="w-full text-left p-gutter-md rounded-lg hover:bg-light-surface/70 flex items-start justify-between gap-gutter-sm">
             <div class="min-w-0 flex flex-col gap-0.5">
               <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Priya Sharma</span>
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98201 44120</span>
@@ -225,7 +227,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-0.5 rounded-full shrink-0">Sale</span>
           </button>
 
-          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+          <button type="button" class="w-full text-left p-gutter-md rounded-lg hover:bg-light-surface/70 flex items-start justify-between gap-gutter-sm">
             <div class="min-w-0 flex flex-col gap-0.5">
               <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Karan Malhotra</span>
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 98112 67093</span>
@@ -234,7 +236,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-error-container text-on-error-container px-gutter-sm py-0.5 rounded-full shrink-0">No answer</span>
           </button>
 
-          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+          <button type="button" class="w-full text-left p-gutter-md rounded-lg hover:bg-light-surface/70 flex items-start justify-between gap-gutter-sm">
             <div class="min-w-0 flex flex-col gap-0.5">
               <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Neha Verma</span>
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 97654 21890</span>
@@ -243,7 +245,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-warning-container text-on-warning-container px-gutter-sm py-0.5 rounded-full shrink-0">Callback</span>
           </button>
 
-          <button type="button" class="w-full text-left p-gutter-lg hover:bg-light-surface-container-low flex items-start justify-between gap-gutter-sm">
+          <button type="button" class="w-full text-left p-gutter-md rounded-lg hover:bg-light-surface/70 flex items-start justify-between gap-gutter-sm">
             <div class="min-w-0 flex flex-col gap-0.5">
               <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Rohan Kapoor</span>
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 99104 33812</span>
@@ -255,16 +257,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- Right Pane (60%): Contact Detail + Audio Player + Notes + Quick Disposition -->
-      <section class="col-span-6 p-gutter-xl flex flex-col gap-gutter-xl bg-light-surface-dim">
+      <section class="col-span-6 flex flex-col gap-gutter-md">
         <!-- Contact Header -->
-        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex items-start justify-between gap-gutter-md">
+        <article class="glass-panel border border-light-surface rounded-xl p-gutter-xl flex items-start justify-between gap-gutter-md">
           <div class="flex items-center gap-gutter-md">
-            <div class="w-12 h-12 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-lg shrink-0">
+            <div class="w-14 h-14 rounded-full bg-light-primary-container border border-light-primary/30 text-light-on-primary-container flex items-center justify-center font-headline text-title-lg shrink-0">
               AM
             </div>
             <div class="flex flex-col gap-gutter-xs">
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Aarav Mehta</h2>
-              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">+91 70871 80445</p>
               <div class="flex items-center gap-gutter-xs pt-1">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container">Enterprise</span>
                 <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container">Q4 Renewal</span>
@@ -272,14 +274,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 shrink-0">
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md shadow-sm hover:opacity-95 shrink-0">
             <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
             <span data-design-text-token="label-md">Call Now</span>
           </button>
         </article>
 
         <!-- Embedded Audio Recording Player & Notes -->
-        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <article class="glass-panel border border-light-surface rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
           <header class="flex items-center justify-between">
             <div>
               <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Latest Recording</h3>
@@ -288,8 +290,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm bg-light-primary-container text-light-on-primary-container px-gutter-md py-1 rounded-full">Follow up</span>
           </header>
 
-          <div class="bg-light-surface-dim border border-light-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-md">
-            <button type="button" id="tablet-play-btn" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0 hover:opacity-95" aria-label="Play recording">
+          <div class="bg-light-surface/75 border border-light-outline-variant/60 rounded-lg p-gutter-md flex items-center gap-gutter-md">
+            <button type="button" id="tablet-play-btn" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-primary text-light-on-primary shrink-0 shadow-sm hover:opacity-95" aria-label="Play recording">
               <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
             </button>
             <div class="flex-1 flex flex-col gap-1">
@@ -310,41 +312,41 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="w-1 bg-light-outline-variant rounded-full h-4"></span>
               </div>
               <div class="flex justify-between">
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">01:38</span>
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04:12</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">01:38</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">04:12</span>
               </div>
             </div>
-            <button type="button" id="tablet-speed-btn" class="min-h-[36px] px-gutter-md rounded-full bg-light-surface border border-light-outline-variant font-mono text-mono-sm text-light-on-surface">1x</button>
+            <button type="button" id="tablet-speed-btn" class="min-h-[36px] px-gutter-md rounded-full bg-light-surface border border-light-outline-variant/70 font-mono text-mono-sm text-light-on-surface">1x</button>
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
             <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Call Notes</span>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface bg-light-surface-dim border border-light-outline-variant rounded-md p-gutter-md">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface bg-light-surface/75 border border-light-outline-variant/60 rounded-lg p-gutter-md">
               Confirmed 25 enterprise seats; waiting on CFO sign-off. Send revised annual pricing deck before 6:00 PM callback.
             </p>
           </div>
         </article>
 
         <!-- Quick Tag / Edit Disposition Panel -->
-        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+        <article class="glass-panel border border-light-surface rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
           <div class="flex items-center justify-between">
             <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Tag / Edit Disposition</h3>
-            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Callback: Today, 6:00 PM</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface/80">Callback: Today, 6:00 PM</span>
           </div>
 
           <div class="flex flex-wrap gap-gutter-sm">
-            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Interested</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface">Interested</button>
             <button type="button" class="inline-flex items-center gap-gutter-xs min-h-[40px] px-gutter-lg rounded-full bg-light-primary-container border border-light-primary font-label text-label-md text-light-on-primary-container">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
               <span>Follow up</span>
             </button>
-            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Callback</button>
-            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">Sale</button>
-            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">No answer</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface">Callback</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface">Sale</button>
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface">No answer</button>
           </div>
 
           <div class="flex items-center justify-end pt-gutter-sm">
-            <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-95">
+            <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
               <span data-design-text-token="label-lg">Update disposition</span>
             </button>

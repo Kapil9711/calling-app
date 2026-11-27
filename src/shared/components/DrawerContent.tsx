@@ -24,7 +24,7 @@ type DrawerRouteItem = {
   badge?: number;
 };
 
-export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProps) {
+export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProps) {
   const r = useResponsive();
   const { theme } = useTheme();
   const colors = theme.colors;
@@ -176,7 +176,7 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
               <Headphones size={18} color={colors.onPrimary} />
             </View>
             <View>
-              <Text style={styles.brandName}>VeloCall</Text>
+              <Text style={styles.brandName}>LeadCare</Text>
               <Text style={styles.brandSub}>Sales Team · Shift Active</Text>
             </View>
           </View>
@@ -257,3 +257,6 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
     </SafeAreaView>
   );
 }
+
+export const VeloCallDrawerContent = LeadCareDrawerContent;
+

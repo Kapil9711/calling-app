@@ -16,7 +16,6 @@ export default function DialerRoute() {
       prefillPhone={prefillPhone}
       onStartCall={(params) => {
         startCall(params);
-        router.push('/active-call');
       }}
     />
   );

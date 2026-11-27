@@ -2,12 +2,15 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from 'expo-router';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
-import { ArrowLeft, Headphones, Menu } from 'lucide-react-native';
-import { getGutters, getTypography, RADII } from '../theme';
+import { ArrowLeft, Bell, Headphones, Menu } from 'lucide-react-native';
+import { getGlassDockStyle, getGutters, getTypography, RADII } from '../theme';
 
 interface AppHeaderProps {
   title?: string;
+  subtitle?: string;
   showLogo?: boolean;
+  showSyncedBadge?: boolean;
+  icon?: React.ReactNode;
   showDrawerTrigger?: boolean;
   backButton?: {
     onPress: () => void;
@@ -17,15 +20,19 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({
-  title = 'VeloCall',
+  title = 'LeadCare',
+  subtitle,
   showLogo = true,
+  showSyncedBadge = false,
+  icon,
   showDrawerTrigger = true,
   backButton,
   rightSlot,
 }: AppHeaderProps) {
   const r = useResponsive();
-  const { theme } = useTheme();
+  const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
+  const isDark = colorScheme === 'dark';
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
   const navigation = useNavigation();
@@ -41,15 +48,19 @@ export function AppHeader({
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        header: {
-          backgroundColor: colors.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.outlineVariant,
+        container: {
           paddingHorizontal: gutters.pageMargin,
-          paddingVertical: gutters.md,
+          paddingTop: gutters.xs,
+          paddingBottom: gutters.xs,
+          zIndex: 20,
+        },
+        dock: {
+          ...getGlassDockStyle(isDark),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          paddingHorizontal: gutters.lg,
+          paddingVertical: gutters.sm,
           gap: gutters.sm,
         },
         leftGroup: {
@@ -59,75 +70,146 @@ export function AppHeader({
           flexShrink: 1,
         },
         iconBtn: {
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           borderRadius: RADII.full,
           alignItems: 'center',
           justifyContent: 'center',
         },
         logoBadge: {
-          width: r.ms(32),
-          height: r.ms(32),
-          borderRadius: RADII.md,
+          width: 36,
+          height: 36,
+          borderRadius: RADII.full,
           backgroundColor: colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
         },
+        titleCol: {
+          justifyContent: 'center',
+        },
         titleText: {
-          ...typo.titleLg,
+          ...typo.titleMd,
           color: colors.onSurface,
+          fontWeight: '700',
+        },
+        syncedRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          marginTop: 1,
+        },
+        syncedDot: {
+          width: 6,
+          height: 6,
+          borderRadius: RADII.full,
+          backgroundColor: colors.success,
+        },
+        syncedText: {
+          ...typo.labelSm,
+          color: colors.onSuccessContainer,
+        },
+        subtitleText: {
+          ...typo.labelSm,
+          color: colors.onSurfaceVariant,
         },
         rightGroup: {
           flexDirection: 'row',
           alignItems: 'center',
-          gap: gutters.sm,
+          gap: gutters.xs,
+        },
+        bellBtn: {
+          width: 38,
+          height: 38,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(31, 41, 55, 0.7)' : 'rgba(255, 255, 255, 0.8)',
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(229, 231, 235, 0.7)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          position: 'relative',
+        },
+        bellDot: {
+          width: 7,
+          height: 7,
+          borderRadius: RADII.full,
+          backgroundColor: colors.primary,
+          position: 'absolute',
+          top: 8,
+          right: 8,
         },
       }),
-    [r, colors, typo, gutters],
+    [r, colors, typo, gutters, isDark],
   );
 
   return (
-    <View style={styles.header}>
-      <View style={styles.leftGroup}>
-        {backButton ? (
-          <Pressable
-            onPress={backButton.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={backButton.label ?? 'Back'}
-            style={({ pressed }) => [
-              styles.iconBtn,
-              pressed && { backgroundColor: colors.surfaceContainerLow },
-            ]}
-          >
-            <ArrowLeft size={22} color={colors.onSurface} />
-          </Pressable>
-        ) : (
-          <>
-            {showDrawerTrigger && !r.isTablet ? (
-              <Pressable
-                onPress={handleOpenDrawer}
-                accessibilityRole="button"
-                accessibilityLabel="Open navigation drawer"
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  pressed && { backgroundColor: colors.surfaceContainerLow },
-                ]}
-              >
-                <Menu size={21} color={colors.onSurface} />
-              </Pressable>
-            ) : null}
-            {showLogo ? (
-              <View style={styles.logoBadge}>
-                <Headphones size={18} color={colors.onPrimary} />
+    <View style={styles.container}>
+      <View style={styles.dock}>
+        <View style={styles.leftGroup}>
+          {backButton ? (
+            <Pressable
+              onPress={backButton.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={backButton.label ?? 'Back'}
+              style={({ pressed }) => [
+                styles.iconBtn,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <ArrowLeft size={20} color={colors.onSurface} />
+            </Pressable>
+          ) : (
+            <>
+              {showDrawerTrigger && !r.isTablet ? (
+                <Pressable
+                  onPress={handleOpenDrawer}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open navigation drawer"
+                  style={({ pressed }) => [
+                    styles.iconBtn,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Menu size={20} color={colors.onSurface} />
+                </Pressable>
+              ) : null}
+              {showLogo ? (
+                <View style={styles.logoBadge}>
+                  {icon ?? <Headphones size={18} color={colors.onPrimary} />}
+                </View>
+              ) : null}
+            </>
+          )}
+          <View style={styles.titleCol}>
+            <Text style={styles.titleText} numberOfLines={1}>
+              {title}
+            </Text>
+            {showSyncedBadge ? (
+              <View style={styles.syncedRow}>
+                <View style={styles.syncedDot} />
+                <Text style={styles.syncedText}>Synced</Text>
               </View>
+            ) : subtitle ? (
+              <Text style={styles.subtitleText}>{subtitle}</Text>
             ) : null}
-          </>
-        )}
-        <Text style={styles.titleText} numberOfLines={1}>
-          {title}
-        </Text>
+          </View>
+        </View>
+        <View style={styles.rightGroup}>
+          {rightSlot ?? (
+            <Pressable
+              onPress={handleOpenDrawer}
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              style={({ pressed }) => [
+                styles.bellBtn,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Bell size={18} color={colors.onSurface} />
+              <View style={styles.bellDot} />
+            </Pressable>
+          )}
+        </View>
       </View>
-      {rightSlot ? <View style={styles.rightGroup}>{rightSlot}</View> : null}
     </View>
   );
 }

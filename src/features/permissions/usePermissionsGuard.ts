@@ -7,6 +7,7 @@ import {
   Platform,
 } from 'react-native';
 import { CallManager, PermissionStatusMap } from '../../modules/callManager';
+import { useCrmStore } from '../../shared/store/useCrmStore';
 
 export interface PermissionItemInfo {
   key: keyof PermissionStatusMap;
@@ -19,8 +20,10 @@ const DEFAULT_STATUS: PermissionStatusMap = {
   CALL_PHONE: Platform.OS !== 'android',
   READ_PHONE_STATE: Platform.OS !== 'android',
   READ_CALL_LOG: Platform.OS !== 'android',
+  READ_CONTACTS: Platform.OS !== 'android',
   RECORD_AUDIO: Platform.OS !== 'android',
   POST_NOTIFICATIONS: Platform.OS !== 'android',
+  SYSTEM_ALERT_WINDOW: Platform.OS !== 'android',
 };
 
 export function usePermissionsGuard() {
@@ -36,19 +39,32 @@ export function usePermissionsGuard() {
 
     if (CallManager.isAvailable()) {
       const nativeStatus = CallManager.getPermissionsStatus();
-      setStatus(nativeStatus);
+      const nextStatus: PermissionStatusMap = {
+        CALL_PHONE: nativeStatus.CALL_PHONE ?? false,
+        READ_PHONE_STATE: nativeStatus.READ_PHONE_STATE ?? false,
+        READ_CALL_LOG: nativeStatus.READ_CALL_LOG ?? false,
+        READ_CONTACTS: nativeStatus.READ_CONTACTS ?? false,
+        RECORD_AUDIO: nativeStatus.RECORD_AUDIO ?? false,
+        POST_NOTIFICATIONS: nativeStatus.POST_NOTIFICATIONS ?? false,
+        SYSTEM_ALERT_WINDOW: nativeStatus.SYSTEM_ALERT_WINDOW ?? false,
+      };
+      setStatus(nextStatus);
       setCheckedOnce(true);
-      if (nativeStatus.READ_PHONE_STATE) {
+      if (nextStatus.READ_PHONE_STATE) {
         CallManager.startCallStateListener();
       }
-      return nativeStatus;
+      if (nextStatus.READ_CONTACTS) {
+        void useCrmStore.getState().importDeviceContacts();
+      }
+      return nextStatus;
     }
 
-    const [callPhone, phoneState, callLog, recordAudio, notifications] =
+    const [callPhone, phoneState, callLog, contacts, recordAudio, notifications] =
       await Promise.all([
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CALL_PHONE),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CALL_LOG),
+        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS),
         PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO),
         Number(Platform.Version) >= 33
           ? PermissionsAndroid.check(
@@ -61,11 +77,16 @@ export function usePermissionsGuard() {
       CALL_PHONE: callPhone,
       READ_PHONE_STATE: phoneState,
       READ_CALL_LOG: callLog,
+      READ_CONTACTS: contacts,
       RECORD_AUDIO: recordAudio,
       POST_NOTIFICATIONS: notifications,
+      SYSTEM_ALERT_WINDOW: true,
     };
     setStatus(next);
     setCheckedOnce(true);
+    if (contacts) {
+      void useCrmStore.getState().importDeviceContacts();
+    }
     return next;
   }, []);
 
@@ -79,6 +100,14 @@ export function usePermissionsGuard() {
     return () => sub.remove();
   }, [refreshStatus]);
 
+  const requestOverlayPermission = useCallback(() => {
+    if (CallManager.isAvailable()) {
+      CallManager.requestOverlayPermission();
+    } else {
+      void Linking.openSettings();
+    }
+  }, []);
+
   const requestAllPermissions = useCallback(async (): Promise<PermissionStatusMap> => {
     if (Platform.OS !== 'android') return DEFAULT_STATUS;
 
@@ -86,6 +115,7 @@ export function usePermissionsGuard() {
       PermissionsAndroid.PERMISSIONS.CALL_PHONE,
       PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
       PermissionsAndroid.PERMISSIONS.READ_CALL_LOG,
+      PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
     ];
     if (Number(Platform.Version) >= 33) {
@@ -97,8 +127,15 @@ export function usePermissionsGuard() {
     if (updated.READ_PHONE_STATE) {
       CallManager.startCallStateListener();
     }
+    if (updated.READ_CONTACTS) {
+      void useCrmStore.getState().importDeviceContacts();
+    }
+    // If overlay permission is missing, launch overlay settings so user can enable it
+    if (!updated.SYSTEM_ALERT_WINDOW) {
+      requestOverlayPermission();
+    }
     return updated;
-  }, [refreshStatus]);
+  }, [refreshStatus, requestOverlayPermission]);
 
   const openAppSettings = useCallback(() => {
     if (CallManager.isAvailable()) {
@@ -109,6 +146,12 @@ export function usePermissionsGuard() {
   }, []);
 
   const items: PermissionItemInfo[] = [
+    {
+      key: 'SYSTEM_ALERT_WINDOW',
+      title: 'Display Over Other Apps',
+      description: 'Auto-open LeadCare over calls like Truecaller to log outcomes and notes',
+      granted: status.SYSTEM_ALERT_WINDOW,
+    },
     {
       key: 'CALL_PHONE',
       title: 'Direct Calling',
@@ -126,6 +169,12 @@ export function usePermissionsGuard() {
       title: 'Device Call Logs',
       description: 'Sync incoming, outgoing, and missed calls into Call Logs',
       granted: status.READ_CALL_LOG,
+    },
+    {
+      key: 'READ_CONTACTS',
+      title: 'Device Contacts',
+      description: 'Auto-import device contacts for instant caller ID and fast search',
+      granted: status.READ_CONTACTS ?? false,
     },
     {
       key: 'RECORD_AUDIO',
@@ -152,6 +201,7 @@ export function usePermissionsGuard() {
     checkedOnce,
     refreshStatus,
     requestAllPermissions,
+    requestOverlayPermission,
     openAppSettings,
   };
 }

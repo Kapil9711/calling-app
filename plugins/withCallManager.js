@@ -4,11 +4,13 @@ const REQUIRED_PERMISSIONS = [
   'android.permission.CALL_PHONE',
   'android.permission.READ_PHONE_STATE',
   'android.permission.READ_CALL_LOG',
+  'android.permission.READ_CONTACTS',
   'android.permission.RECORD_AUDIO',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.FOREGROUND_SERVICE',
-  'android.permission.FOREGROUND_SERVICE_MICROPHONE',
   'android.permission.FOREGROUND_SERVICE_PHONE_CALL',
+  'android.permission.MANAGE_OWN_CALLS',
+  'android.permission.SYSTEM_ALERT_WINDOW',
 ];
 
 function ensurePermission(manifest, permissionName) {

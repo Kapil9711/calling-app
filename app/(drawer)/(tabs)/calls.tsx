@@ -15,7 +15,6 @@ export default function CallsRoute() {
       <TabletCallsSplitView
         onStartCall={(params) => {
           startCall(params);
-          router.push('/active-call');
         }}
       />
     );

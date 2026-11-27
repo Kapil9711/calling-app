@@ -119,82 +119,103 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .dark-ambient { background-color: #0B0F19; background-image: radial-gradient(at 50% 28%, rgba(124, 58, 237, 0.28) 0px, transparent 58%), radial-gradient(at 20% 85%, rgba(90, 0, 198, 0.18) 0px, transparent 50%); }
+    .dark-glass { background: rgba(31, 41, 55, 0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px -4px rgba(0, 0, 0, 0.35); }
+  </style>
 </head>
-<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
-  <div class="min-h-[884px] max-w-md mx-auto bg-dark-surface px-page-margin py-gutter-xl flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <!-- Top Recording Status & Timer -->
-    <header class="flex flex-col items-center gap-gutter-sm pt-gutter-lg">
-      <div class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-xs rounded-full bg-error-container text-on-error-container">
+<body class="dark-ambient text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto px-page-margin py-gutter-xl flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Recording Pill & Live Timer -->
+    <header class="flex flex-col items-center gap-gutter-sm pt-gutter-md">
+      <div class="inline-flex items-center gap-gutter-sm px-gutter-lg py-1.5 rounded-full bg-error-container text-on-error-container shadow-sm">
         <span class="w-2.5 h-2.5 rounded-full bg-error animate-pulse" aria-hidden="true"></span>
         <span data-design-text-token="label-md" class="font-label text-label-md">Recording Active</span>
       </div>
-      <p id="call-timer" data-design-text-token="headline-md" class="font-mono text-headline-md text-dark-on-surface tabular-nums">04:12</p>
+      <div class="flex items-center gap-gutter-sm mt-1">
+        <p id="call-timer" data-design-text-token="headline-md" class="font-mono text-headline-md text-dark-on-surface tabular-nums">04:12</p>
+        <div class="flex items-center gap-0.5 h-4" aria-hidden="true">
+          <span class="w-0.5 bg-dark-primary rounded-full h-2"></span>
+          <span class="w-0.5 bg-dark-primary rounded-full h-4"></span>
+          <span class="w-0.5 bg-dark-primary rounded-full h-3"></span>
+          <span class="w-0.5 bg-dark-primary rounded-full h-4"></span>
+          <span class="w-0.5 bg-dark-primary rounded-full h-2"></span>
+        </div>
+      </div>
     </header>
 
-    <!-- Center Caller Identity -->
-    <section class="flex flex-col items-center text-center gap-gutter-md my-auto py-gutter-xl">
-      <div class="w-24 h-24 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container flex items-center justify-center font-headline text-display-lg-mobile shadow-md">
-        AM
+    <!-- Center Spatial Glass Caller Card -->
+    <section class="flex flex-col items-center text-center gap-gutter-lg my-auto py-gutter-lg">
+      <div class="relative flex items-center justify-center">
+        <div class="w-32 h-32 rounded-full border border-dark-primary/30 flex items-center justify-center">
+          <div class="w-24 h-24 rounded-full bg-dark-primary-container border border-dark-primary text-dark-on-primary-container flex items-center justify-center font-headline text-display-lg-mobile shadow-lg">
+            AM
+          </div>
+        </div>
       </div>
+
       <div class="flex flex-col gap-gutter-xs">
         <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-dark-on-surface">Aarav Mehta</h1>
         <p data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">+91 70871 80445</p>
       </div>
+
       <div class="flex items-center gap-gutter-sm">
         <span data-design-text-token="label-md" class="font-label text-label-md bg-dark-secondary text-dark-on-secondary px-gutter-md py-1 rounded-full">Last tag: Follow up</span>
         <span data-design-text-token="label-md" class="font-label text-label-md bg-dark-surface-container text-dark-on-surface px-gutter-md py-1 rounded-full">Enterprise</span>
       </div>
     </section>
 
-    <!-- Bottom Controls: 3x2 Circular Action Grid + End Call -->
-    <section class="flex flex-col items-center gap-gutter-xl pb-gutter-lg">
-      <div class="grid grid-cols-3 gap-x-gutter-xl gap-y-gutter-lg w-full max-w-xs">
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mic_off</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Mute</span>
-        </button>
+    <!-- Bottom Frosted Glass Control Deck + End Call -->
+    <section class="flex flex-col items-center gap-gutter-lg pb-gutter-md">
+      <div class="dark-glass border border-dark-outline-variant/40 rounded-xl p-gutter-xl w-full">
+        <div class="grid grid-cols-3 gap-x-gutter-lg gap-y-gutter-lg">
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mic_off</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Mute</span>
+          </button>
 
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">dialpad</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Keypad</span>
-        </button>
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">dialpad</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Keypad</span>
+          </button>
 
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">volume_up</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Speaker</span>
-        </button>
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">volume_up</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Speaker</span>
+          </button>
 
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">pause</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Hold</span>
-        </button>
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">pause</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Hold</span>
+          </button>
 
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">edit_note</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Quick Note</span>
-        </button>
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_note</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Quick Note</span>
+          </button>
 
-        <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
-          <span class="w-16 h-16 rounded-full bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">radio_button_checked</span>
-          </span>
-          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Pause Rec</span>
-        </button>
+          <button type="button" class="action-toggle flex flex-col items-center gap-gutter-xs group" aria-pressed="false">
+            <span class="w-14 h-14 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/50 text-dark-on-surface flex items-center justify-center group-hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">radio_button_checked</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Pause Rec</span>
+          </button>
+        </div>
       </div>
 
       <!-- Large Red End Call Button -->
-      <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] w-full max-w-xs rounded-full bg-error text-on-error font-label text-title-md shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-state-change">
+      <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] w-full rounded-full bg-error text-on-error font-label text-title-md shadow-lg hover:opacity-95 active:scale-[0.98] transition-transform duration-state-change">
         <span class="material-symbols-outlined text-[22px]" aria-hidden="true">call_end</span>
         <span data-design-text-token="title-md">End Call</span>
       </button>
@@ -209,8 +230,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const circle = btn.querySelector('span:first-child');
         circle.classList.toggle('bg-dark-primary-container', !pressed);
         circle.classList.toggle('border-dark-primary', !pressed);
-        circle.classList.toggle('bg-dark-surface-container-low', pressed);
-        circle.classList.toggle('border-dark-outline-variant', pressed);
+        circle.classList.toggle('bg-dark-surface-container/80', pressed);
+        circle.classList.toggle('border-dark-outline-variant/50', pressed);
       });
     });
   </script>

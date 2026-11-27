@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { useFonts } from 'expo-font';
 import {
   PlusJakartaSans_600SemiBold,
@@ -19,7 +19,7 @@ import {
 } from '@expo-google-fonts/instrument-sans';
 import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from 'react-native-fluid-styles';
-import { veloThemes } from '../src/shared/theme';
+import { leadcareThemes } from '../src/shared/theme';
 import { useCrmStore } from '../src/shared/store/useCrmStore';
 import {
   loadThemePreferences,
@@ -35,6 +35,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootLayoutContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRef = React.useRef(pathname);
+  pathnameRef.current = pathname;
   const { colorScheme, setTheme, setColorScheme } = useTheme();
   const hydrate = useCrmStore((s) => s.hydrate);
   const syncDeviceCallLogs = useCrmStore((s) => s.syncDeviceCallLogs);
@@ -46,6 +49,7 @@ function RootLayoutContent() {
     allGranted,
     checkedOnce,
     requestAllPermissions,
+    requestOverlayPermission,
     openAppSettings,
   } = usePermissionsGuard();
   const [permModalDismissed, setPermModalDismissed] = useState(false);
@@ -56,8 +60,13 @@ function RootLayoutContent() {
     void hydrate().then(async () => {
       const prefs = await loadThemePreferences();
       if (!active) return;
-      if (prefs.themeName) setTheme(prefs.themeName);
+      if (prefs.themeName) {
+        const themeToSet = prefs.themeName === 'velocall' ? 'leadcare' : prefs.themeName;
+        setTheme(themeToSet);
+      }
       if (prefs.colorScheme) setColorScheme(prefs.colorScheme);
+      // Automatically import contacts from device if permission is granted
+      void useCrmStore.getState().importDeviceContacts();
     });
     return () => {
       active = false;
@@ -77,6 +86,7 @@ function RootLayoutContent() {
     const appStateSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void syncDeviceCallLogs(50);
+        void useCrmStore.getState().importDeviceContacts();
       }
     });
 
@@ -150,6 +160,7 @@ function RootLayoutContent() {
             }
           });
         }}
+        onRequestOverlayPermission={requestOverlayPermission}
         onOpenSettings={openAppSettings}
         onDismiss={() => setPermModalDismissed(true)}
       />
@@ -185,8 +196,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider
-          themes={veloThemes}
-          initialTheme="velocall"
+          themes={leadcareThemes}
+          initialTheme="leadcare"
           colorScheme="light"
           onThemeChange={(name) => {
             void saveThemePreference('theme_name', name);

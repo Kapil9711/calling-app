@@ -22,7 +22,8 @@ import { CallLog, CallLogFilter } from '../../shared/types';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { AppHeader } from '../../shared/components/AppHeader';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
+import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
+import { getGlassCardStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
   formatDuration,
   formatTime12h,
@@ -41,8 +42,9 @@ const FILTERS: CallLogFilter[] = ['All', 'Follow-up', 'Recorded', 'Missed', 'Sal
 
 export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
   const r = useResponsive();
-  const { theme } = useTheme();
+  const { theme, colorScheme } = useTheme();
   const colors = theme.colors;
+  const isDark = colorScheme === 'dark';
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
 
@@ -101,7 +103,12 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
     return Array.from(groups.entries()).map(([title, data]) => ({ title, data }));
   }, [filteredLogs]);
 
-  const todayCountBadge = 141 + callLogs.length;
+  const todayCountBadge = useMemo(() => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startTs = startOfDay.getTime();
+    return callLogs.filter((c) => c.timestamp >= startTs).length;
+  }, [callLogs]);
 
   const styles = useMemo(
     () =>
@@ -111,31 +118,28 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
           backgroundColor: colors.surfaceDim,
         },
         countPill: {
-          backgroundColor: colors.surfaceContainer,
+          backgroundColor: colors.primaryContainer,
           paddingHorizontal: gutters.md,
           paddingVertical: 5,
           borderRadius: RADII.full,
         },
         countText: {
           ...typo.labelSm,
-          color: colors.onSurface,
+          color: colors.onPrimaryContainer,
+          fontWeight: '600',
           fontVariant: ['tabular-nums'],
         },
         filterBar: {
-          backgroundColor: colors.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.outlineVariant,
           paddingHorizontal: gutters.pageMargin,
-          paddingVertical: gutters.md,
-          gap: gutters.md,
+          paddingTop: gutters.xs,
+          paddingBottom: gutters.xs,
+          gap: gutters.sm,
         },
         searchWrap: {
           minHeight: 44,
-          borderRadius: RADII.md,
-          borderWidth: 1,
-          borderColor: colors.outlineVariant,
-          backgroundColor: colors.surfaceDim,
-          paddingHorizontal: gutters.md,
+          borderRadius: RADII.full,
+          ...getGlassCardStyle(isDark),
+          paddingHorizontal: gutters.lg,
           flexDirection: 'row',
           alignItems: 'center',
           gap: gutters.sm,
@@ -162,47 +166,48 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
         },
         chipText: {
           ...typo.labelMd,
+          fontWeight: '600',
         },
         listContent: {
           paddingHorizontal: gutters.pageMargin,
-          paddingTop: gutters.lg,
-          paddingBottom: 96,
+          paddingTop: gutters.sm,
+          paddingBottom: 120,
+          gap: gutters.xs,
         },
         sectionHeader: {
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
           textTransform: 'uppercase',
           letterSpacing: 0.8,
-          paddingHorizontal: gutters.xs,
-          marginBottom: gutters.sm,
-          marginTop: gutters.sm,
+          fontWeight: '600',
+          paddingVertical: gutters.xs,
+          paddingHorizontal: 4,
+          marginTop: gutters.xs,
         },
         card: {
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.outlineVariant,
-          borderRadius: RADII.md,
-          padding: gutters.lg,
-          marginBottom: gutters.sm,
+          ...getGlassCardStyle(isDark),
+          borderRadius: 14,
+          padding: gutters.md,
+          marginBottom: gutters.xs,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: gutters.md,
-          ...SHADOWS.sm,
         },
         cardLeft: {
           flexDirection: 'row',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           gap: gutters.md,
           flex: 1,
           minWidth: 0,
         },
         dirBadge: {
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           borderRadius: RADII.full,
           alignItems: 'center',
           justifyContent: 'center',
+          flexShrink: 0,
         },
         infoCol: {
           flex: 1,
@@ -212,6 +217,7 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
         nameText: {
           ...typo.titleSm,
           color: colors.onSurface,
+          fontWeight: '600',
         },
         phoneText: {
           ...typo.monoSm,
@@ -224,8 +230,23 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
         },
         cardRight: {
           alignItems: 'flex-end',
-          gap: gutters.sm,
+          gap: 6,
           flexShrink: 0,
+        },
+        recBadge: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 3,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(31, 41, 55, 0.7)' : 'rgba(255, 255, 255, 0.8)',
+        },
+        recText: {
+          ...typo.labelSm,
+          color: colors.primary,
+          fontWeight: '600',
+          fontSize: 10,
         },
         emptyBox: {
           paddingVertical: gutters.section,
@@ -241,7 +262,7 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
           color: colors.onSurfaceVariant,
         },
       }),
-    [colors, gutters, typo],
+    [colors, gutters, typo, isDark],
   );
 
   const getDirectionIcon = (log: CallLog) => {
@@ -268,6 +289,8 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <AmbientCanvas isDark={isDark} />
+
       <AppHeader
         title="Call Logs"
         rightSlot={
@@ -283,7 +306,7 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search by phone, name, or tag..."
+            placeholder="Search phone, name, or tag..."
             placeholderTextColor={colors.onSurfaceVariant}
             style={styles.searchInput}
           />
@@ -305,7 +328,9 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
                   {
                     backgroundColor: active
                       ? colors.primaryContainer
-                      : colors.surface,
+                      : isDark
+                      ? 'rgba(31, 41, 55, 0.6)'
+                      : 'rgba(255, 255, 255, 0.72)',
                     borderColor: active ? colors.primary : colors.outlineVariant,
                   },
                 ]}
@@ -316,7 +341,7 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
                     {
                       color: active
                         ? colors.onPrimaryContainer
-                        : colors.onSurfaceVariant,
+                        : colors.onSurface,
                     },
                   ]}
                 >
@@ -384,17 +409,29 @@ export function CallLogsScreen({ onOpenContactDetail }: CallLogsScreenProps) {
               <View style={styles.cardRight}>
                 <OutcomeBadge outcome={item.outcome} />
                 {item.hasRecording ? (
-                  <PlayCircle size={18} color={colors.primary} />
+                  <View style={styles.recBadge}>
+                    <PlayCircle size={14} color={colors.primary} />
+                    <Text style={styles.recText}>Rec</Text>
+                  </View>
                 ) : null}
               </View>
             </Pressable>
           );
         }}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No matching calls</Text>
-            <Text style={styles.emptySub}>Try clearing the filter or search query.</Text>
-          </View>
+          search.trim().length > 0 || activeFilter !== 'All' ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No matching calls</Text>
+              <Text style={styles.emptySub}>Try clearing the filter or search query.</Text>
+            </View>
+          ) : (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No saved calls yet</Text>
+              <Text style={styles.emptySub}>
+                Calls saved using the post-call disposition popup will appear here.
+              </Text>
+            </View>
+          )
         }
       />
     </SafeAreaView>

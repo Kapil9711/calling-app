@@ -1,4 +1,4 @@
-# How to Add New Features to VeloCall
+# How to Add New Features to LeadCare
 
 Follow these patterns to keep routing, responsive scaling, theming, and local persistence consistent as the app grows.
 
@@ -65,7 +65,7 @@ Choose where the screen lives:
 - **Drawer screen** (reachable from the swipeable Drawer):
   Add `app/(drawer)/my-feature.tsx`, add `<Drawer.Screen name="my-feature" />` in `app/(drawer)/_layout.tsx`, and add a link in `src/shared/components/DrawerContent.tsx` (and `TabletRouterShell` in `app/(drawer)/(tabs)/_layout.tsx` if needed on tablet).
 - **Swipeable bottom tab**:
-  Add `app/(drawer)/(tabs)/my-tab.tsx`, register `<TopTabs.Screen name="my-tab" options={{ title: 'My Tab' }} />` in `app/(drawer)/(tabs)/_layout.tsx`, and add an icon branch in `getTabIcon` inside `VeloCallSwipeableTabBar`.
+  Add `app/(drawer)/(tabs)/my-tab.tsx`, register `<TopTabs.Screen name="my-tab" options={{ title: 'My Tab' }} />` in `app/(drawer)/(tabs)/_layout.tsx`, and add an icon branch in `getTabIcon` inside `LeadCareSwipeableTabBar`.
 
 ---
 
@@ -74,7 +74,7 @@ Choose where the screen lives:
 1. **Types (`src/shared/types.ts`)**: Define your TypeScript interface (e.g., `CallTemplate`).
 2. **SQLite Schema & Helpers (`src/shared/storage/database.ts`)**:
    - Add `CREATE TABLE IF NOT EXISTS ...` inside `initDatabase()`.
-   - Remember existing installs already have `velocall_crm.db`, so new columns on existing tables should use safe `ALTER TABLE ... ADD COLUMN` migrations or new tables via `CREATE TABLE IF NOT EXISTS`.
+   - Remember existing installs already have `leadcare_crm.db`, so new columns on existing tables should use safe `ALTER TABLE ... ADD COLUMN` migrations or new tables via `CREATE TABLE IF NOT EXISTS`.
    - Export `persistMyEntity(...)` and return the loaded rows from `initDatabase()`.
 3. **Zustand Store (`src/shared/store/useCrmStore.ts`)**:
    - Add the slice array/state, hydrate it inside `hydrate()`, update state optimistically in your action, and call `void persistMyEntity(...)` in the background.
@@ -87,7 +87,7 @@ Themes are centrally managed in `src/shared/theme.ts`:
 
 1. Define a light + dark palette object (`MY_THEME_PALETTE`) with all `ModePaletteInput` keys (`primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `secondary`, `onSecondary`, `surface`, `surfaceDim`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `onSurface`, `onSurfaceVariant`, `outline`, `outlineVariant`).
 2. Build the pair using `buildVeloThemePair('my-theme', MY_THEME_PALETTE.light, MY_THEME_PALETTE.dark)`.
-3. Append both definitions to `veloThemes`.
+3. Append both definitions to `leadcareThemes`.
 4. Add an entry to `THEME_CATALOG` (and widen `ThemeCatalogItem['id']` to include `'my-theme'`).
    - Both the Drawer (`DrawerContent.tsx`) and Settings (`app/(drawer)/settings.tsx` & Tablet Settings) automatically render the new theme in the picker list and persist selections to SQLite.
 
@@ -99,7 +99,7 @@ If you need brand-new semantic color keys on `theme.colors`, add them to `Custom
 
 Phase 1 was built to be **Expo Prebuild / Development Build compatible** (`app.json` already declares `CALL_PHONE`, `READ_PHONE_STATE`, `RECORD_AUDIO`, and `READ_CONTACTS`). To wire real telephony and audio recording in Phase 2:
 
-1. **Native Module Boundary**: Create `src/shared/native/telecomBridge.ts` wrapping a custom Expo Module (`modules/velocall-telecom/`) for Android `InCallService` / `TelecomManager` / `MediaRecorder` events.
+1. **Native Module Boundary**: Create `src/shared/native/telecomBridge.ts` wrapping a custom Expo Module (`modules/leadcare-telecom/`) for Android `InCallService` / `TelecomManager` / `MediaRecorder` events.
 2. **Replace Mock Timers**:
    - In `ActiveCallScreen.tsx`, subscribe to real call-state events (dialing, ringing, active, disconnected) and recording state instead of the local `setInterval` timer.
    - Pass the recorded audio file URI (`recordingUri`) into `endActiveCall(...)` -> `CallLog`.

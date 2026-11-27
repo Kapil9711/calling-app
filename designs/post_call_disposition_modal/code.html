@@ -119,56 +119,63 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glass-sheet { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 -12px 40px -8px rgba(17, 24, 39, 0.16); }
+    .ambient-backdrop { background-color: #E5E7EB; background-image: radial-gradient(at 20% 10%, rgba(124, 58, 237, 0.22) 0px, transparent 50%), radial-gradient(at 85% 20%, rgba(167, 139, 250, 0.24) 0px, transparent 45%); }
+  </style>
 </head>
-<body class="bg-light-surface-container-high text-light-on-surface font-body antialiased">
-  <div class="min-h-[884px] max-w-md mx-auto bg-light-surface-container-high flex flex-col justify-end pt-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <!-- Bottom Sheet Modal -->
-    <section role="dialog" aria-modal="true" aria-labelledby="disposition-title" class="bg-light-surface rounded-t-xl border-t border-light-outline-variant shadow-lg flex flex-col">
+<body class="ambient-backdrop text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col justify-end pt-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Frosted Glass Bottom Sheet Modal -->
+    <section role="dialog" aria-modal="true" aria-labelledby="disposition-title" class="glass-sheet rounded-t-xl border-t border-light-surface flex flex-col">
       <!-- Drag Handle -->
       <div class="flex justify-center pt-gutter-md pb-gutter-xs">
         <span class="w-10 h-1 rounded-full bg-light-outline-variant" aria-hidden="true"></span>
       </div>
 
       <!-- Modal Header -->
-      <header class="px-page-margin py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-md">
-        <div>
-          <h1 id="disposition-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tag this call</h1>
-          <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445 · 04:12</p>
+      <header class="px-page-margin py-gutter-md border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-sm shrink-0">AM</div>
+          <div>
+            <h1 id="disposition-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tag this call</h1>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+91 70871 80445 · 04:12</p>
+          </div>
         </div>
-        <button data-component-id="button-icon-outline" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+        <button data-component-id="button-icon-outline" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface/80 border border-light-outline-variant/60 text-light-on-surface hover:text-light-primary transition-colors duration-state-change">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </header>
 
-      <!-- Scrollable Form Body -->
+      <!-- Form Body -->
       <div class="px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
         <!-- OUTCOME 2-Column Pill Grid -->
         <section class="flex flex-col gap-gutter-sm">
           <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">OUTCOME</h2>
           <div class="grid grid-cols-2 gap-gutter-sm" id="outcome-grid">
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">thumb_up</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Interested</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">thumb_down</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Not interested</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">phone_callback</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Callback</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">paid</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Sale</span>
             </button>
 
             <!-- Selected Outcome: Follow up -->
-            <button type="button" data-component-id="chip-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="outcome-pill inline-flex items-center justify-between gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-primary-container border border-light-primary text-light-on-primary-container">
+            <button type="button" data-component-id="chip-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="outcome-pill inline-flex items-center justify-between gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-primary-container border border-light-primary text-light-on-primary-container shadow-sm">
               <span class="inline-flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_repeat</span>
                 <span data-design-text-token="label-md" class="font-label text-label-md">Follow up</span>
@@ -176,68 +183,68 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">voicemail</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Voicemail</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">phone_paused</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Busy</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">phone_missed</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">No answer</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">wrong_location</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Wrong number</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">do_not_disturb_on</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">DNC</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">block</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Block</span>
             </button>
 
-            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="outcome-pill inline-flex items-center gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-full bg-light-surface/80 border border-light-outline-variant/70 text-light-on-surface hover:bg-light-surface">
               <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">more_horiz</span>
               <span data-design-text-token="label-md" class="font-label text-label-md">Other</span>
             </button>
           </div>
         </section>
 
-        <!-- Callback Reminder Block -->
-        <section class="bg-light-surface-dim border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Callback Reminder Glass Card -->
+        <section class="bg-light-primary-container/40 border border-light-primary/20 rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
           <label class="flex items-center gap-gutter-sm cursor-pointer">
             <input type="checkbox" checked class="w-5 h-5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
             <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Remind me to call back</span>
           </label>
 
           <div class="flex flex-wrap gap-gutter-xs">
-            <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+            <button type="button" data-component-id="chip-time" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface hover:text-light-primary">
               <span data-design-text-token="label-md">In 1 hour</span>
             </button>
             <button type="button" data-component-id="chip-time-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-primary-container border border-light-primary font-label text-label-md text-light-on-primary-container">
               <span data-design-text-token="label-md">This evening, 6:00 PM</span>
             </button>
-            <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+            <button type="button" data-component-id="chip-time" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface hover:text-light-primary">
               <span data-design-text-token="label-md">Tomorrow, 10:00 AM</span>
             </button>
-            <button type="button" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+            <button type="button" data-component-id="chip-time" data-component-type="chip" data-component-variant="action" class="min-h-[36px] px-gutter-md py-1 rounded-full bg-light-surface/80 border border-light-outline-variant/70 font-label text-label-md text-light-on-surface hover:text-light-primary">
               <span data-design-text-token="label-md">Pick a time</span>
             </button>
           </div>
 
           <label class="flex items-center gap-gutter-sm cursor-pointer">
             <input type="checkbox" checked class="w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Also remind me 10 min before</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface/80">Also remind me 10 min before</span>
           </label>
         </section>
 
@@ -245,18 +252,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <section class="flex flex-col gap-gutter-md">
           <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
             <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Note</span>
-            <input type="text" placeholder="What to say when you call" value="Share revised annual pricing deck before 6 PM" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            <input type="text" placeholder="What to say when you call" value="Share revised annual pricing deck before 6 PM" class="min-h-[44px] w-full rounded-md border border-light-outline-variant/70 bg-light-surface/80 px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
           </label>
 
           <div class="grid grid-cols-2 gap-gutter-sm">
             <label data-component-id="input-field-compact" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Contact Phone</span>
-              <input type="tel" value="+91 70871 80445" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <input type="tel" value="+91 70871 80445" class="min-h-[44px] w-full rounded-md border border-light-outline-variant/70 bg-light-surface/80 px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
             </label>
 
             <label data-component-id="input-field-compact" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
               <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Contact Name</span>
-              <input type="text" value="Aarav Mehta" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+              <input type="text" value="Aarav Mehta" class="min-h-[44px] w-full rounded-md border border-light-outline-variant/70 bg-light-surface/80 px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
             </label>
           </div>
 
@@ -276,19 +283,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </button>
               </span>
             </div>
-            <input type="text" placeholder="Add a tag..." class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            <input type="text" placeholder="Add a tag..." class="min-h-[44px] w-full rounded-md border border-light-outline-variant/70 bg-light-surface/80 px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
           </div>
 
           <label class="flex flex-col gap-gutter-xs">
             <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Call Notes</span>
-            <textarea rows="2" placeholder="Anything the next person should know" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">Confirmed 25 seats; waiting on CFO sign-off.</textarea>
+            <textarea rows="2" placeholder="Anything the next person should know" class="w-full rounded-md border border-light-outline-variant/70 bg-light-surface/80 px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">Confirmed 25 seats; waiting on CFO sign-off.</textarea>
           </label>
         </section>
       </div>
 
       <!-- Modal Footer -->
-      <footer class="bg-light-surface border-t border-light-outline-variant px-page-margin py-gutter-md flex flex-col items-center gap-gutter-sm">
-        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] w-full rounded-md bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 transition-colors duration-state-change">
+      <footer class="bg-light-surface/90 border-t border-light-outline-variant/60 px-page-margin py-gutter-md flex flex-col items-center gap-gutter-sm">
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] w-full rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-md hover:opacity-95 transition-opacity duration-state-change">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
           <span data-design-text-token="label-lg">Save disposition</span>
         </button>

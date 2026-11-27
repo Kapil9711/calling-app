@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -21,8 +22,8 @@ import java.io.File
 class CallRecordingService : Service() {
 
   companion object {
-    private const val TAG = "VeloCallRecordingSvc"
-    private const val CHANNEL_ID = "velocall_recording_channel"
+    private const val TAG = "LeadCareRecordingSvc"
+    private const val CHANNEL_ID = "leadcare_recording_channel"
     private const val NOTIFICATION_ID = 4102
 
     const val ACTION_START_RECORDING = "expo.modules.callmanager.ACTION_START_RECORDING"
@@ -71,7 +72,11 @@ class CallRecordingService : Service() {
         val outputPath = intent.getStringExtra(EXTRA_OUTPUT_PATH)
         val phoneNumber = intent.getStringExtra(EXTRA_PHONE_NUMBER) ?: "Call"
         startForegroundCompat(phoneNumber)
-        if (!outputPath.isNullOrBlank()) {
+        val hasMic = ContextCompat.checkSelfPermission(
+          this,
+          Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!outputPath.isNullOrBlank() && hasMic) {
           startRecorder(outputPath)
         }
       }
@@ -83,7 +88,16 @@ class CallRecordingService : Service() {
       }
       ACTION_STOP_RECORDING -> {
         stopRecorder()
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        try {
+          ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (e: Exception) {
+          Log.w(TAG, "Error stopping foreground: ${e.message}")
+        }
+        try {
+          val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+          nm?.cancel(NOTIFICATION_ID)
+        } catch (_: Exception) {
+        }
         stopSelf()
       }
       else -> {
@@ -102,7 +116,7 @@ class CallRecordingService : Service() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
         CHANNEL_ID,
-        "VeloCall Call Recording",
+        "LeadCare Call Recording",
         NotificationManager.IMPORTANCE_LOW
       ).apply {
         description = "Active call audio recording indicator"
@@ -114,76 +128,116 @@ class CallRecordingService : Service() {
   }
 
   private fun startForegroundCompat(phoneNumber: String) {
-    val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-      .setContentTitle("VeloCall Recording Active")
-      .setContentText("Recording call with $phoneNumber")
+    val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+      addFlags(
+        Intent.FLAG_ACTIVITY_NEW_TASK or
+          Intent.FLAG_ACTIVITY_SINGLE_TOP or
+          Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+      )
+      putExtra("from_call_overlay", true)
+      putExtra("phone_number", phoneNumber)
+    }
+
+    val pendingIntent = if (launchIntent != null) {
+      PendingIntent.getActivity(
+        this,
+        NOTIFICATION_ID,
+        launchIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+      )
+    } else {
+      null
+    }
+
+    val notificationBuilder = NotificationCompat.Builder(this, CHANNEL_ID)
+      .setContentTitle("LeadCare Active Call")
+      .setContentText("Ongoing call with $phoneNumber • Tap to view CRM")
       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
       .setOngoing(true)
-      .setPriority(NotificationCompat.PRIORITY_LOW)
-      .build()
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_CALL)
 
-    val hasMic = ContextCompat.checkSelfPermission(
-      this,
-      Manifest.permission.RECORD_AUDIO
-    ) == PackageManager.PERMISSION_GRANTED
+    if (pendingIntent != null) {
+      notificationBuilder.setContentIntent(pendingIntent)
+      notificationBuilder.setFullScreenIntent(pendingIntent, true)
+    }
 
-    val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      if (hasMic) {
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-      } else {
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-      }
+    val notification: Notification = notificationBuilder.build()
+
+    val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
     } else {
       0
     }
 
-    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+      } else {
+        startForeground(NOTIFICATION_ID, notification)
+      }
+    } catch (e: Exception) {
+      Log.e(TAG, "Failed to start foreground service: ${e.message}", e)
+      try {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        nm?.notify(NOTIFICATION_ID, notification)
+      } catch (err: Exception) {
+        Log.w(TAG, "Failed to post fallback notification: ${err.message}")
+      }
+    }
   }
 
   private fun startRecorder(outputPath: String) {
     stopRecorder()
 
-    val file = File(outputPath)
-    file.parentFile?.mkdirs()
+    try {
+      val file = File(outputPath)
+      file.parentFile?.mkdirs()
 
-    val sourcesToTry = intArrayOf(
-      MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-      MediaRecorder.AudioSource.MIC
-    )
+      val sourcesToTry = intArrayOf(
+        MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        MediaRecorder.AudioSource.MIC
+      )
 
-    for (source in sourcesToTry) {
-      val recorder = createMediaRecorder()
-      try {
-        recorder.apply {
-          setAudioSource(source)
-          setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-          setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-          setAudioSamplingRate(44100)
-          setAudioEncodingBitRate(96000)
-          setOutputFile(outputPath)
-          prepare()
-          start()
-        }
-        mediaRecorder = recorder
-        currentOutputPath = outputPath
-        activeRecordingPath = outputPath
-        isRecordingActive = true
-        isRecordingPaused = false
-        Log.i(TAG, "Recording started with source=$source at $outputPath")
-        return
-      } catch (e: Exception) {
-        Log.w(TAG, "AudioSource $source failed: ${e.message}")
+      for (source in sourcesToTry) {
         try {
-          recorder.reset()
-          recorder.release()
-        } catch (_: Exception) {
+          val recorder = createMediaRecorder()
+          recorder.apply {
+            setAudioSource(source)
+            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            setAudioSamplingRate(44100)
+            setAudioEncodingBitRate(96000)
+            setOutputFile(outputPath)
+            prepare()
+            start()
+          }
+          mediaRecorder = recorder
+          currentOutputPath = outputPath
+          activeRecordingPath = outputPath
+          isRecordingActive = true
+          isRecordingPaused = false
+          Log.i(TAG, "Recording started with source=$source at $outputPath")
+          return
+        } catch (e: Throwable) {
+          Log.w(TAG, "AudioSource $source failed: ${e.message}")
+          try {
+            mediaRecorder?.reset()
+            mediaRecorder?.release()
+          } catch (_: Exception) {
+          }
+          mediaRecorder = null
         }
       }
-    }
 
-    Log.e(TAG, "All MediaRecorder audio sources failed for $outputPath")
-    isRecordingActive = false
-    isRecordingPaused = false
+      Log.e(TAG, "All MediaRecorder audio sources failed for $outputPath")
+      isRecordingActive = false
+      isRecordingPaused = false
+    } catch (e: Throwable) {
+      Log.e(TAG, "startRecorder general failure: ${e.message}", e)
+      isRecordingActive = false
+      isRecordingPaused = false
+    }
   }
 
   private fun pauseRecorder() {

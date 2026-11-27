@@ -1,0 +1,9 @@
+expo.modules.callmanager.call-manager-pngs-0 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/generated/res/pngs/debug
+expo.modules.callmanager.call-manager-updated_navigation_xml-1 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/generated/updated_navigation_xml/debug
+expo.modules.callmanager.call-manager-mergeDebugResources-2 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+expo.modules.callmanager.call-manager-mergeDebugResources-3 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+expo.modules.callmanager.call-manager-debug-4 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/intermediates/merged_res/debug/mergeDebugResources
+expo.modules.callmanager.call-manager-debug-5 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/build/intermediates/packaged_res/debug/packageDebugResources
+expo.modules.callmanager.call-manager-debug-6 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/debug/res
+expo.modules.callmanager.call-manager-main-7 /Users/garnetlanee/Desktop/calling-app/modules/call-manager/android/src/main/res
+gradleHome-0 /Users/garnetlanee/.gradle

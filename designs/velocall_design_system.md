@@ -180,7 +180,7 @@ spacing:
 
 ## Elevation & Depth
 
-Depth is achieved primarily through **low-contrast hairline borders** (`1px solid #E5E7EB`) and tonal contrast between the `#F9FAFB` canvas and `#FFFFFF` cards. Subtle, diffused ambient shadows (`0 1px 2px rgba(17, 24, 39, 0.04)`) are used sparingly on interactive cards, floating action buttons, and bottom sheet modals. Heavy drop shadows and glassmorphic blurs are avoided to preserve crisp legibility.
+Depth is achieved through **frosted glassmorphism**—translucent surfaces (`bg-light-surface/75 backdrop-blur-md` for cards and `bg-light-surface/80 backdrop-blur-lg` for sticky headers, bottom navigation bars, and modal sheets) layered over a soft ambient lavender-to-cool-gray gradient canvas. Cards pair luminous hairline borders (`border-light-outline-variant/60`) with subtle ambient shadows (`shadow-sm` / `shadow-md`) so text remains crisp and high-contrast while preserving airy depth.
 
 ## Shapes
 

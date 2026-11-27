@@ -67,6 +67,7 @@ interface CrmState {
   }) => Contact;
   completeReminder: (id: string) => void;
   setSelectedCallIdForTablet: (id: string | null) => void;
+  importDeviceContacts: (limit?: number) => Promise<{ imported: number; total: number }>;
 }
 
 function makeId(prefix: string): string {
@@ -88,66 +89,36 @@ function phonesMatch(a: string, b: string): boolean {
 function mergeCallLogs(
   savedLogs: CallLog[],
   deviceEntries: DeviceCallLogEntry[],
-  contacts: Contact[],
+  _contacts: Contact[],
 ): CallLog[] {
+  // Only show calls that are saved via the CRM disposition popup (per user request)
   const mergedSaved = savedLogs.map((l) => ({ ...l }));
-
-  const extraDeviceLogs: CallLog[] = [];
   for (const entry of deviceEntries) {
     const existingSaved = mergedSaved.find(
       (s) =>
         phonesMatch(s.phone, entry.phoneNumber) &&
         Math.abs(s.timestamp - entry.timestamp) <= 120_000,
     );
-
     if (existingSaved) {
       if (!existingSaved.recordingPath && entry.recordingPath) {
         existingSaved.recordingPath = entry.recordingPath;
         existingSaved.hasRecording = true;
       }
-      continue;
     }
-
-    const matchedContact = contacts.find((c) => phonesMatch(c.phone, entry.phoneNumber));
-    const displayName =
-      matchedContact?.name ?? entry.contactName?.trim() ?? entry.phoneNumber;
-
-    extraDeviceLogs.push({
-      id: entry.id,
-      contactId: matchedContact?.id ?? null,
-      contactName: displayName,
-      phone: entry.phoneNumber,
-      direction: entry.direction,
-      outcome:
-        entry.direction === 'missed'
-          ? 'No answer'
-          : matchedContact?.lastOutcome ?? 'Other',
-      durationSeconds: entry.durationSeconds,
-      timestamp: entry.timestamp,
-      hasRecording: Boolean(entry.recordingPath),
-      recordingDurationSeconds: entry.durationSeconds,
-      recordingPath: entry.recordingPath,
-      waveformBars: entry.recordingPath ? generateWaveformBars(entry.id) : [],
-      note: '',
-      callNotes: '',
-      tags: matchedContact?.tags ?? [],
-      isDeviceSynced: true,
-    });
   }
-
-  return [...mergedSaved, ...extraDeviceLogs].sort((a, b) => b.timestamp - a.timestamp);
+  return mergedSaved.sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export const useCrmStore = create<CrmState>((set, get) => ({
   hydrated: false,
-  contacts: SEED_CONTACTS,
-  savedCallLogs: SEED_CALL_LOGS,
+  contacts: [],
+  savedCallLogs: [],
   deviceCallLogs: [],
-  callLogs: SEED_CALL_LOGS,
-  reminders: SEED_REMINDERS,
+  callLogs: [],
+  reminders: [],
   activeCall: null,
   pendingDisposition: null,
-  selectedCallIdForTablet: SEED_CALL_LOGS[0]?.id ?? null,
+  selectedCallIdForTablet: null,
 
   hydrate: async () => {
     const data = await initDatabase();
@@ -180,7 +151,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         };
       });
     } catch (err) {
-      console.warn('[VeloCall] Device call log sync failed:', err);
+      console.warn('[LeadCare] Device call log sync failed:', err);
     }
   },
 
@@ -201,7 +172,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     if (canPlaceNative) {
       void CallManager.makeCall(targetPhone).catch((err) => {
-        console.warn('[VeloCall] Native makeCall failed:', err);
+        console.warn('[LeadCare] Native makeCall failed:', err);
       });
     }
 
@@ -264,7 +235,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const pending: PendingDisposition = {
       contactId: matched?.id ?? session?.contactId ?? null,
-      contactName: matched?.name ?? session?.contactName ?? resolvedPhone,
+      contactName: matched?.name ?? (session?.contactId ? session?.contactName : '') ?? '',
       phone: matched?.phone ?? resolvedPhone,
       durationSeconds: Math.max(0, event.durationSeconds),
       direction: event.direction || 'outgoing',
@@ -324,44 +295,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   },
 
   closeDisposition: () => {
-    const pending = get().pendingDisposition;
-    if (!pending) return;
-
-    if (!pending.callLogId) {
-      const skippedLog: CallLog = {
-        id: makeId('call'),
-        contactId: pending.contactId,
-        contactName: pending.contactName,
-        phone: pending.phone,
-        direction: pending.direction,
-        outcome: pending.durationSeconds === 0 ? 'No answer' : 'Other',
-        durationSeconds: pending.durationSeconds,
-        timestamp: pending.timestamp,
-        hasRecording: Boolean(pending.recordingPath) || pending.durationSeconds > 0,
-        recordingDurationSeconds: pending.durationSeconds,
-        recordingPath: pending.recordingPath ?? null,
-        waveformBars:
-          pending.durationSeconds > 0 || pending.recordingPath
-            ? generateWaveformBars(pending.phone + pending.timestamp)
-            : [],
-        note: pending.initialNote ?? '',
-        callNotes: pending.initialNote ?? '',
-        tags: pending.initialTags,
-      };
-      set((state) => {
-        const nextSaved = [skippedLog, ...state.savedCallLogs];
-        const merged = mergeCallLogs(nextSaved, [], state.contacts);
-        return {
-          pendingDisposition: null,
-          savedCallLogs: nextSaved,
-          callLogs: merged,
-          selectedCallIdForTablet: skippedLog.id,
-        };
-      });
-      void persistCallLog(skippedLog);
-      return;
-    }
-
+    // Only save calls when user explicitly taps Save in the disposition modal
     set({ pendingDisposition: null });
   },
 
@@ -402,7 +336,12 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
 
     const reminderSchedule = payload.remindCallback
-      ? resolveReminderSchedule(payload.reminderPreset, payload.customReminderLabel, now)
+      ? resolveReminderSchedule(
+          payload.reminderPreset,
+          payload.customReminderLabel,
+          now,
+          payload.customReminderTimestamp,
+        )
       : null;
 
     const logId = pending.callLogId ?? makeId('call');
@@ -589,5 +528,51 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
   setSelectedCallIdForTablet: (id) => {
     set({ selectedCallIdForTablet: id });
+  },
+
+  importDeviceContacts: async (limit = 1000) => {
+    if (!CallManager.isAvailable()) {
+      return { imported: 0, total: 0 };
+    }
+    const rawList = await CallManager.getDeviceContacts(limit);
+    if (!rawList || rawList.length === 0) {
+      return { imported: 0, total: 0 };
+    }
+
+    const currentContacts = get().contacts;
+    let importedCount = 0;
+    const now = Date.now();
+    const newContacts: Contact[] = [];
+
+    for (const raw of rawList) {
+      if (!raw.phone) continue;
+      const cleanPhone = raw.phone.trim();
+      const exists =
+        currentContacts.some((c) => phonesMatch(c.phone, cleanPhone)) ||
+        newContacts.some((c) => phonesMatch(c.phone, cleanPhone));
+      if (!exists) {
+        const contact: Contact = {
+          id: makeId('contact'),
+          name: (raw.name || cleanPhone).trim(),
+          phone: cleanPhone,
+          tags: ['Phone Contact'],
+          createdAt: now,
+          updatedAt: now,
+        };
+        newContacts.push(contact);
+        void persistContact(contact);
+        importedCount++;
+      }
+    }
+
+    if (newContacts.length > 0) {
+      set((state) => ({
+        contacts: [...newContacts, ...state.contacts].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      }));
+    }
+
+    return { imported: importedCount, total: rawList.length };
   },
 }));

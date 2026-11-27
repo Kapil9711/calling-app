@@ -1,6 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   FlatList,
+  PermissionsAndroid,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
-import { Phone, Search, UserPlus } from 'lucide-react-native';
+import { BookUser, Download, Phone, Search, UserPlus, Users } from 'lucide-react-native';
 import { useCrmStore } from '../../shared/store/useCrmStore';
 import { AppHeader } from '../../shared/components/AppHeader';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
@@ -43,11 +47,59 @@ export function ContactsListScreen({
   const gutters = useMemo(() => getGutters(r), [r]);
 
   const contacts = useCrmStore((s) => s.contacts);
+  const importDeviceContacts = useCrmStore((s) => s.importDeviceContacts);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const handleImportContacts = async () => {
+    if (importing) return;
+    try {
+      setImporting(true);
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
+          {
+            title: 'Contacts Permission',
+            message: 'LeadCare needs access to your contacts to import them.',
+            buttonPositive: 'Allow',
+            buttonNegative: 'Cancel',
+          },
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          Alert.alert(
+            'Permission Required',
+            'Contact permission is needed to import contacts from your phone.',
+          );
+          return;
+        }
+      }
+      const result = await importDeviceContacts(1000);
+      Alert.alert(
+        'Import Complete',
+        result.imported > 0
+          ? `Successfully imported ${result.imported} contact(s) from your phone.`
+          : result.total > 0
+          ? `All ${result.total} contact(s) from your phone are already imported.`
+          : 'No contacts found on this device to import.',
+      );
+    } catch (err: any) {
+      Alert.alert('Import Failed', err?.message || 'Could not import contacts from phone.');
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const filteredContacts = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return contacts;
     return contacts.filter(
       (c) =>
@@ -56,7 +108,7 @@ export function ContactsListScreen({
         (c.company?.toLowerCase().includes(q) ?? false) ||
         c.tags.some((t) => t.toLowerCase().includes(q)),
     );
-  }, [contacts, search]);
+  }, [contacts, debouncedSearch]);
 
   const styles = useMemo(
     () =>
@@ -77,6 +129,22 @@ export function ContactsListScreen({
         addBtnText: {
           ...typo.labelMd,
           color: colors.onPrimaryContainer,
+        },
+        importBtn: {
+          minHeight: 40,
+          paddingHorizontal: gutters.md,
+          borderRadius: RADII.full,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+        },
+        importBtnText: {
+          ...typo.labelMd,
+          color: colors.primary,
+          fontWeight: '600',
         },
         searchBarContainer: {
           backgroundColor: colors.surface,
@@ -168,6 +236,78 @@ export function ContactsListScreen({
           alignItems: 'center',
           justifyContent: 'center',
         },
+        emptyContainer: {
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: gutters.section,
+          paddingHorizontal: gutters.xl,
+          backgroundColor: colors.surface,
+          borderRadius: RADII.xl,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          marginTop: gutters.lg,
+          gap: gutters.md,
+        },
+        emptyIconWrap: {
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: colors.primaryContainer,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: gutters.xs,
+        },
+        emptyTitle: {
+          ...typo.headlineMd,
+          color: colors.onSurface,
+          fontWeight: '700',
+          textAlign: 'center',
+        },
+        emptySubtitle: {
+          ...typo.bodyMd,
+          color: colors.onSurfaceVariant,
+          textAlign: 'center',
+          maxWidth: 320,
+          lineHeight: 20,
+        },
+        emptyActionsRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.sm,
+          marginTop: gutters.sm,
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+        },
+        primaryActionBtn: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+          backgroundColor: colors.primary,
+          paddingHorizontal: gutters.lg,
+          paddingVertical: gutters.md,
+          borderRadius: RADII.full,
+        },
+        primaryActionBtnText: {
+          ...typo.labelMd,
+          color: colors.onPrimary,
+          fontWeight: '600',
+        },
+        secondaryActionBtn: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          paddingHorizontal: gutters.lg,
+          paddingVertical: gutters.md,
+          borderRadius: RADII.full,
+        },
+        secondaryActionBtnText: {
+          ...typo.labelMd,
+          color: colors.onSurface,
+          fontWeight: '600',
+        },
       }),
     [r, colors, gutters, typo, embeddedInTablet],
   );
@@ -178,10 +318,26 @@ export function ContactsListScreen({
         <AppHeader
           title="Contacts"
           rightSlot={
-            <Pressable onPress={() => setModalOpen(true)} style={styles.addBtn}>
-              <UserPlus size={16} color={colors.onPrimaryContainer} />
-              <Text style={styles.addBtnText}>Add</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: gutters.xs }}>
+              <Pressable
+                onPress={handleImportContacts}
+                disabled={importing}
+                style={styles.importBtn}
+              >
+                {importing ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <BookUser size={16} color={colors.primary} />
+                )}
+                <Text style={styles.importBtnText}>
+                  {importing ? 'Importing...' : 'Import'}
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => setModalOpen(true)} style={styles.addBtn}>
+                <UserPlus size={16} color={colors.onPrimaryContainer} />
+                <Text style={styles.addBtnText}>Add</Text>
+              </Pressable>
+            </View>
           }
         />
       ) : null}
@@ -204,6 +360,50 @@ export function ContactsListScreen({
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          search.trim().length > 0 ? (
+            <View style={styles.emptyContainer}>
+              <Search size={36} color={colors.onSurfaceVariant} />
+              <Text style={styles.emptyTitle}>No matching contacts</Text>
+              <Text style={styles.emptySubtitle}>
+                No contacts match &quot;{search}&quot;. Try checking for typos or searching a different term.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconWrap}>
+                <Users size={32} color={colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No Contacts Yet</Text>
+              <Text style={styles.emptySubtitle}>
+                Add individual client leads or quickly import existing contacts from your phonebook.
+              </Text>
+              <View style={styles.emptyActionsRow}>
+                <Pressable
+                  onPress={handleImportContacts}
+                  disabled={importing}
+                  style={styles.primaryActionBtn}
+                >
+                  {importing ? (
+                    <ActivityIndicator size="small" color={colors.onPrimary} />
+                  ) : (
+                    <BookUser size={16} color={colors.onPrimary} />
+                  )}
+                  <Text style={styles.primaryActionBtnText}>
+                    {importing ? 'Importing...' : 'Import from Phone'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setModalOpen(true)}
+                  style={styles.secondaryActionBtn}
+                >
+                  <UserPlus size={16} color={colors.onSurface} />
+                  <Text style={styles.secondaryActionBtnText}>Add Contact</Text>
+                </Pressable>
+              </View>
+            </View>
+          )
+        }
         renderItem={({ item }) => (
           <Pressable
             onPress={() =>
