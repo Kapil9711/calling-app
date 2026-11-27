@@ -36,7 +36,7 @@ import {
   Voicemail,
   X,
 } from 'lucide-react-native';
-import { OutcomeType, ReminderPreset } from '../types';
+import { isAutoDoneOutcome, OutcomeType, ReminderPreset } from '../types';
 import { useCrmStore } from '../store/useCrmStore';
 import { getGutters, getTypography, RADII, SHADOWS } from '../theme';
 import { formatDuration, formatTimelineTimestamp, getInitials } from '../utils/formatters';
@@ -78,6 +78,8 @@ export function DispositionModal() {
   const pendingDisposition = useCrmStore((s) => s.pendingDisposition);
   const closeDisposition = useCrmStore((s) => s.closeDisposition);
   const saveDisposition = useCrmStore((s) => s.saveDisposition);
+  const contacts = useCrmStore((s) => s.contacts);
+  const findContactByPhone = useCrmStore((s) => s.findContactByPhone);
 
   const [outcome, setOutcome] = useState<OutcomeType>('Follow up');
   const [remindCallback, setRemindCallback] = useState(true);
@@ -104,7 +106,7 @@ export function DispositionModal() {
   const [isScanningRecording, setIsScanningRecording] = useState(false);
 
   const scanForRecording = useCallback(async (phoneNum: string, timestamp: number) => {
-    if (!CallManager.isAvailable() || !phoneNum) return;
+    if (!CallManager.isAvailable() || !phoneNum || phoneNum === 'Unknown') return;
     setIsScanningRecording(true);
     try {
       const found = await CallManager.findDeviceRecording(phoneNum, timestamp);
@@ -119,8 +121,13 @@ export function DispositionModal() {
 
   useEffect(() => {
     if (!pendingDisposition) return;
-    setOutcome('Follow up');
-    setRemindCallback(true);
+    const initialOutcome = pendingDisposition.initialOutcome || 'Follow up';
+    setOutcome(initialOutcome);
+    if (isAutoDoneOutcome(initialOutcome)) {
+      setRemindCallback(false);
+    } else {
+      setRemindCallback(true);
+    }
     setReminderPreset('This evening, 6:00 PM');
     setCustomReminderLabel('Tomorrow, 2:00 PM');
     const evening = new Date();
@@ -130,16 +137,24 @@ export function DispositionModal() {
     }
     setCustomDateTime(evening);
     setRemindTenMinBefore(true);
-    setNote(pendingDisposition.initialNote || '');
-    setPhone(pendingDisposition.phone);
-    setContactName(pendingDisposition.contactName);
+
+    // Resolve name from contact list if pendingDisposition.contactName is empty
+    const matchedContact =
+      (pendingDisposition.contactId
+        ? contacts.find((c) => c.id === pendingDisposition.contactId)
+        : undefined) ?? findContactByPhone(pendingDisposition.phone);
+    const resolvedName = pendingDisposition.contactName || matchedContact?.name || '';
+
+    setNote((prev) => prev || pendingDisposition.initialNote || '');
+    setPhone((prev) => (pendingDisposition.phone !== 'Unknown' ? pendingDisposition.phone : prev || ''));
+    setContactName((prev) => resolvedName || prev || '');
     setTags(
       pendingDisposition.initialTags.length > 0
         ? pendingDisposition.initialTags
         : ['Enterprise'],
     );
     setTagDraft('');
-    setCallNotes(pendingDisposition.initialNote || '');
+    setCallNotes((prev) => prev || pendingDisposition.initialNote || '');
     setRecordingPath(pendingDisposition.recordingPath || null);
 
     // Auto-scan for phone dialer recording (Samsung, device storage)
@@ -150,7 +165,29 @@ export function DispositionModal() {
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [pendingDisposition, scanForRecording]);
+  }, [pendingDisposition, scanForRecording, contacts, findContactByPhone]);
+
+  const handleOutcomeSelect = useCallback((val: OutcomeType) => {
+    setOutcome(val);
+    if (isAutoDoneOutcome(val)) {
+      setRemindCallback(false);
+    } else if (val === 'Callback' || val === 'Follow up') {
+      setRemindCallback(true);
+    }
+  }, []);
+
+  const handlePhoneChange = useCallback(
+    (newPhone: string) => {
+      setPhone(newPhone);
+      if (!contactName.trim() && newPhone.trim().length >= 7) {
+        const matched = findContactByPhone(newPhone);
+        if (matched?.name) {
+          setContactName(matched.name);
+        }
+      }
+    },
+    [contactName, findContactByPhone],
+  );
 
   const handleSelectPreset = (preset: ReminderPreset) => {
     setReminderPreset(preset);
@@ -799,12 +836,12 @@ export function DispositionModal() {
           <View style={styles.header}>
             <View style={styles.headerAvatar}>
               <Text style={styles.headerAvatarText}>
-                {getInitials(pendingDisposition.contactName || pendingDisposition.phone)}
+                {getInitials(contactName || (phone && phone !== 'Unknown' ? phone : '') || 'Call')}
               </Text>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                {pendingDisposition.contactName || 'Call Disposition'}
+                {contactName || (phone && phone !== 'Unknown' ? phone : 'Call Disposition')}
               </Text>
               <View style={styles.headerMetaRow}>
                 <View
@@ -848,7 +885,7 @@ export function DispositionModal() {
                   </Text>
                 </View>
                 <Text style={styles.headerSub}>
-                  {pendingDisposition.phone} · {formatDuration(pendingDisposition.durationSeconds)}
+                  {(phone && phone !== 'Unknown' ? phone : pendingDisposition.phone)} · {formatDuration(pendingDisposition.durationSeconds)}
                 </Text>
               </View>
             </View>
@@ -895,7 +932,7 @@ export function DispositionModal() {
                   </Text>
                 </View>
                 <Pressable
-                  onPress={() => scanForRecording(pendingDisposition.phone, pendingDisposition.timestamp)}
+                  onPress={() => scanForRecording(phone || pendingDisposition.phone, pendingDisposition.timestamp)}
                   style={styles.rescanBtn}
                   disabled={isScanningRecording}
                 >
@@ -915,7 +952,7 @@ export function DispositionModal() {
                   return (
                     <Pressable
                       key={value}
-                      onPress={() => setOutcome(value)}
+                      onPress={() => handleOutcomeSelect(value)}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       style={[
@@ -959,7 +996,15 @@ export function DispositionModal() {
             </View>
 
             {/* Callback Reminder Block */}
-            <View style={styles.reminderCard}>
+            <View
+              style={[
+                styles.reminderCard,
+                isAutoDoneOutcome(outcome) && {
+                  borderColor: colors.outlineVariant,
+                  backgroundColor: colors.surfaceDim,
+                },
+              ]}
+            >
               <Pressable
                 onPress={() => setRemindCallback((prev) => !prev)}
                 accessibilityRole="checkbox"
@@ -977,7 +1022,19 @@ export function DispositionModal() {
                 >
                   {remindCallback ? <Check size={14} color={colors.onPrimary} /> : null}
                 </View>
-                <Text style={styles.reminderTitle}>Remind me to call back</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.reminderTitle}>Remind me to call back</Text>
+                  {isAutoDoneOutcome(outcome) && !remindCallback && (
+                    <Text
+                      style={[
+                        styles.reminderSubText,
+                        { color: colors.onSuccessContainer, fontWeight: '600', marginTop: 2 },
+                      ]}
+                    >
+                      ✓ {outcome} will automatically be marked as Done
+                    </Text>
+                  )}
+                </View>
               </Pressable>
 
               {remindCallback ? (
@@ -1193,7 +1250,7 @@ export function DispositionModal() {
                   <Text style={styles.fieldLabel}>Contact Phone</Text>
                   <TextInput
                     value={phone}
-                    onChangeText={setPhone}
+                    onChangeText={handlePhoneChange}
                     keyboardType="phone-pad"
                     placeholder="Phone number"
                     placeholderTextColor={colors.onSurfaceVariant}

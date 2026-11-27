@@ -38,9 +38,58 @@ class CallStateReceiver : BroadcastReceiver() {
       }
 
       TelephonyManager.EXTRA_STATE_IDLE -> {
-        // Call ended (cut) - bring LeadCare back so the user can complete the post-call disposition
-        if (CallManagerModule.hasOverlayPermission(context)) {
-          CallManagerModule.bringAppToForeground(context, incomingNumber)
+        // Call ended (cut) - query the call that just ended and bring LeadCare back
+        try {
+          // Allow Android Telephony a moment (250ms) to commit the call to CallLog.Calls
+          var latestCall = CallManagerModule.queryLatestDeviceCall(context, 180_000L)
+          if (latestCall == null) {
+            try {
+              Thread.sleep(250L)
+            } catch (_: Exception) {}
+            latestCall = CallManagerModule.queryLatestDeviceCall(context, 180_000L)
+          }
+
+          val phone = latestCall?.phoneNumber
+            ?: incomingNumber
+            ?: CallManagerModule.lookupLatestCallNumber(context)
+            ?: "Unknown"
+
+          val name = latestCall?.contactName
+            ?: if (phone != "Unknown") CallManagerModule.lookupContactName(context, phone) else null
+
+          val duration = latestCall?.durationSeconds ?: 0
+          val direction = latestCall?.direction ?: "outgoing"
+          val timestamp = latestCall?.timestamp ?: now
+
+          val recording = if (duration > 0 && phone != "Unknown") {
+            CallManagerModule.findMatchingPhoneRecording(context, phone, timestamp, now)
+          } else null
+
+          // Always persist pending call disposition so app can consume it immediately upon cold start
+          CallManagerModule.savePendingCallDisposition(
+            context,
+            phoneNumber = phone,
+            contactName = name,
+            durationSeconds = duration,
+            direction = direction,
+            startTime = timestamp,
+            recordingPath = recording
+          )
+
+          // Bring LeadCare back to foreground if overlay permission is granted
+          if (CallManagerModule.hasOverlayPermission(context)) {
+            CallManagerModule.bringAppToForeground(
+              context,
+              phoneNumber = phone,
+              contactName = name,
+              durationSeconds = duration,
+              direction = direction,
+              startTime = timestamp,
+              recordingPath = recording
+            )
+          }
+        } catch (e: Exception) {
+          Log.w(TAG, "Error handling call ended in receiver: ${e.message}")
         }
       }
     }

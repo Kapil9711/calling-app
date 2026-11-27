@@ -11,6 +11,7 @@ export interface CallStartedEvent {
 
 export interface CallEndedEvent {
   phoneNumber: string;
+  contactName?: string | null;
   direction: CallDirection;
   startTime: number;
   durationSeconds: number;
@@ -73,6 +74,8 @@ interface CallManagerNativeModule {
   isRecording(): boolean;
   getDeviceCallLogs(limit: number): Promise<DeviceCallLogEntry[]>;
   getDeviceContacts(limit: number): Promise<DeviceContactEntry[]>;
+  getPendingCallEnded(): CallEndedEvent | null;
+  clearPendingCallEnded(): boolean;
   findDeviceRecording(phoneNumber: string, callTimestampMs: number): Promise<string | null>;
   showDatePicker(initialTimestampMs?: number): Promise<DatePickerResult | null>;
   showTimePicker(initialTimestampMs?: number, is24Hour?: boolean): Promise<TimePickerResult | null>;
@@ -264,6 +267,28 @@ export const CallManager = {
       return await NativeCallManager.showTimePicker(initialTimestampMs, is24Hour);
     } catch {
       return null;
+    }
+  },
+
+  getPendingCallEnded(): CallEndedEvent | null {
+    if (!NativeCallManager || typeof NativeCallManager.getPendingCallEnded !== 'function') {
+      return null;
+    }
+    try {
+      return NativeCallManager.getPendingCallEnded() ?? null;
+    } catch {
+      return null;
+    }
+  },
+
+  clearPendingCallEnded(): boolean {
+    if (!NativeCallManager || typeof NativeCallManager.clearPendingCallEnded !== 'function') {
+      return false;
+    }
+    try {
+      return Boolean(NativeCallManager.clearPendingCallEnded());
+    } catch {
+      return false;
     }
   },
 

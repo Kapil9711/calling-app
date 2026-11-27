@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import type { DrawerContentComponentProps } from 'expo-router/drawer';
-import { usePathname, useRouter } from 'expo-router';
-import { useResponsive, useTheme } from 'react-native-fluid-styles';
+import React, { useMemo } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { DrawerContentComponentProps } from "expo-router/drawer";
+import { usePathname, useRouter } from "expo-router";
+import { useResponsive, useTheme } from "react-native-fluid-styles";
 import {
   CalendarClock,
   Grid,
@@ -13,19 +13,21 @@ import {
   RefreshCw,
   Settings,
   Users,
-} from 'lucide-react-native';
-import { useCrmStore } from '../store/useCrmStore';
-import { ThemeSwitcherList } from './ThemeSwitcherList';
-import { getGutters, getTypography, RADII } from '../theme';
+} from "lucide-react-native";
+import { useCrmStore } from "../store/useCrmStore";
+import { ThemeSwitcherList } from "./ThemeSwitcherList";
+import { getGutters, getTypography, RADII } from "../theme";
 
 type DrawerRouteItem = {
   label: string;
-  href: '/' | '/calls' | '/callbacks' | '/dialer' | '/contacts' | '/settings';
+  href: "/" | "/calls" | "/callbacks" | "/dialer" | "/contacts" | "/settings";
   Icon: React.ComponentType<{ size?: number; color?: string }>;
   badge?: number;
 };
 
-export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProps) {
+export function LeadCareDrawerContent({
+  navigation,
+}: DrawerContentComponentProps) {
   const r = useResponsive();
   const { theme } = useTheme();
   const colors = theme.colors;
@@ -40,20 +42,25 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
   const callLogsCount = useCrmStore((s) => s.callLogs.length);
 
   const items: DrawerRouteItem[] = [
-    { label: 'Dashboard', href: '/', Icon: LayoutDashboard },
-    { label: 'Call Logs', href: '/calls', Icon: Phone, badge: callLogsCount },
-    { label: 'Callbacks', href: '/callbacks', Icon: CalendarClock, badge: remindersCount },
-    { label: 'Dialer', href: '/dialer', Icon: Grid },
-    { label: 'Contacts', href: '/contacts', Icon: Users },
-    { label: 'Settings', href: '/settings', Icon: Settings },
+    { label: "Dashboard", href: "/", Icon: LayoutDashboard },
+    { label: "Call Logs", href: "/calls", Icon: Phone, badge: callLogsCount },
+    {
+      label: "Callbacks",
+      href: "/callbacks",
+      Icon: CalendarClock,
+      badge: remindersCount,
+    },
+    { label: "Dialer", href: "/dialer", Icon: Grid },
+    { label: "Contacts", href: "/contacts", Icon: Users },
+    { label: "Settings", href: "/settings", Icon: Settings },
   ];
 
-  const isActive = (href: DrawerRouteItem['href']) => {
-    if (href === '/') return pathname === '/' || pathname === '/index';
+  const isActive = (href: DrawerRouteItem["href"]) => {
+    if (href === "/") return pathname === "/" || pathname === "/index";
     return pathname === href;
   };
 
-  const handleNavigate = (href: DrawerRouteItem['href']) => {
+  const handleNavigate = (href: DrawerRouteItem["href"]) => {
     navigation.closeDrawer();
     router.navigate(href);
   };
@@ -79,8 +86,8 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
           gap: gutters.sm,
         },
         brandRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.sm,
         },
         logoBadge: {
@@ -88,8 +95,8 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
           height: 36,
           borderRadius: RADII.md,
           backgroundColor: colors.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
         },
         brandName: {
           ...typo.titleLg,
@@ -100,14 +107,14 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
           color: colors.onSurfaceVariant,
         },
         statusRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: gutters.xs,
         },
         syncPill: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: 4,
           paddingHorizontal: gutters.sm,
           paddingVertical: 4,
@@ -135,13 +142,13 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
           minHeight: 46,
           paddingHorizontal: gutters.md,
           borderRadius: RADII.md,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
         },
         navLeft: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.md,
         },
         navLabel: {
@@ -153,12 +160,12 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
           paddingVertical: 2,
           borderRadius: RADII.full,
           backgroundColor: colors.surfaceContainer,
-          alignItems: 'center',
+          alignItems: "center",
         },
         badgeText: {
           ...typo.labelSm,
           color: colors.onSurfaceVariant,
-          fontVariant: ['tabular-nums'],
+          fontVariant: ["tabular-nums"],
         },
         divider: {
           height: 1,
@@ -169,7 +176,7 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -214,7 +221,9 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
                   <Icon
                     size={20}
                     color={
-                      active ? colors.onPrimaryContainer : colors.onSurfaceVariant
+                      active
+                        ? colors.onPrimaryContainer
+                        : colors.onSurfaceVariant
                     }
                   />
                   <Text
@@ -231,7 +240,7 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
                   </Text>
                 </View>
 
-                {typeof badge === 'number' ? (
+                {typeof badge === "number" ? (
                   <View
                     style={[
                       styles.badgePill,
@@ -256,9 +265,8 @@ export function LeadCareDrawerContent({ navigation }: DrawerContentComponentProp
         <View style={styles.divider} />
 
         {/* Quick Theme Switcher List */}
-        <ThemeSwitcherList compact />
+        {/* <ThemeSwitcherList compact /> */}
       </ScrollView>
     </SafeAreaView>
   );
 }
-

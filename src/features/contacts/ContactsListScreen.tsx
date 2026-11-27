@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,16 +10,23 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useResponsive, useTheme } from 'react-native-fluid-styles';
-import { BookUser, Download, Phone, Search, UserPlus, Users } from 'lucide-react-native';
-import { useCrmStore } from '../../shared/store/useCrmStore';
-import { AppHeader } from '../../shared/components/AppHeader';
-import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
-import { ContactFormModal } from '../../shared/components/ContactFormModal';
-import { getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
-import { getInitials } from '../../shared/utils/formatters';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useResponsive, useTheme } from "react-native-fluid-styles";
+import {
+  BookUser,
+  Download,
+  Phone,
+  Search,
+  UserPlus,
+  Users,
+} from "lucide-react-native";
+import { useCrmStore } from "../../shared/store/useCrmStore";
+import { AppHeader } from "../../shared/components/AppHeader";
+import { OutcomeBadge } from "../../shared/components/OutcomeBadge";
+import { ContactFormModal } from "../../shared/components/ContactFormModal";
+import { getGutters, getTypography, RADII, SHADOWS } from "../../shared/theme";
+import { getInitials } from "../../shared/utils/formatters";
 
 interface ContactsListScreenProps {
   onOpenContactDetail: (params: {
@@ -48,8 +55,8 @@ export function ContactsListScreen({
 
   const contacts = useCrmStore((s) => s.contacts);
   const importDeviceContacts = useCrmStore((s) => s.importDeviceContacts);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [importing, setImporting] = useState(false);
 
@@ -71,23 +78,30 @@ export function ContactsListScreen({
     if (importing) return;
     try {
       setImporting(true);
-      if (Platform.OS === 'android') {
-        const has = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+      if (Platform.OS === "android") {
+        const has = await PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
+        );
         if (!has) {
-          await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+          await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.READ_CONTACTS,
+          );
         }
       }
       const result = await importDeviceContacts(1000);
       Alert.alert(
-        'Import Complete',
+        "Import Complete",
         result.imported > 0
           ? `Successfully imported ${result.imported} contact(s) from your phone.`
           : result.total > 0
-          ? `All ${result.total} contact(s) from your phone are already synced.`
-          : 'No contacts found to import.',
+            ? `All ${result.total} contact(s) from your phone are already synced.`
+            : "No contacts found to import.",
       );
     } catch (err: any) {
-      Alert.alert('Import Failed', err?.message || 'Could not import contacts from phone.');
+      Alert.alert(
+        "Import Failed",
+        err?.message || "Could not import contacts from phone.",
+      );
     } finally {
       setImporting(false);
     }
@@ -117,8 +131,8 @@ export function ContactsListScreen({
           paddingHorizontal: gutters.md,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.xs,
         },
         addBtnText: {
@@ -132,14 +146,14 @@ export function ContactsListScreen({
           backgroundColor: colors.surface,
           borderWidth: 1,
           borderColor: colors.outlineVariant,
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.xs,
         },
         importBtnText: {
           ...typo.labelMd,
           color: colors.primary,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         searchBarContainer: {
           backgroundColor: colors.surface,
@@ -155,8 +169,8 @@ export function ContactsListScreen({
           borderColor: colors.outlineVariant,
           backgroundColor: colors.surfaceDim,
           paddingHorizontal: gutters.md,
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.sm,
         },
         searchInput: {
@@ -170,8 +184,8 @@ export function ContactsListScreen({
           paddingBottom: embeddedInTablet ? gutters.xl : 96,
           gap: gutters.sm,
           maxWidth: r.isTablet ? 980 : undefined,
-          width: '100%',
-          alignSelf: 'center',
+          width: "100%",
+          alignSelf: "center",
         },
         card: {
           backgroundColor: colors.surface,
@@ -179,15 +193,15 @@ export function ContactsListScreen({
           borderColor: colors.outlineVariant,
           borderRadius: RADII.md,
           padding: gutters.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
           gap: gutters.md,
           ...SHADOWS.sm,
         },
         cardLeft: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.md,
           flex: 1,
           minWidth: 0,
@@ -197,8 +211,8 @@ export function ContactsListScreen({
           height: 44,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
         },
         avatarText: {
           ...typo.titleSm,
@@ -219,8 +233,8 @@ export function ContactsListScreen({
           marginTop: 2,
         },
         cardRight: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.sm,
         },
         callBtn: {
@@ -228,12 +242,12 @@ export function ContactsListScreen({
           height: 44,
           borderRadius: RADII.full,
           backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
         },
         emptyContainer: {
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
           paddingVertical: gutters.section,
           paddingHorizontal: gutters.xl,
           backgroundColor: colors.surface,
@@ -248,34 +262,34 @@ export function ContactsListScreen({
           height: 64,
           borderRadius: 32,
           backgroundColor: colors.primaryContainer,
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: "center",
+          justifyContent: "center",
           marginBottom: gutters.xs,
         },
         emptyTitle: {
           ...typo.headlineMd,
           color: colors.onSurface,
-          fontWeight: '700',
-          textAlign: 'center',
+          fontWeight: "700",
+          textAlign: "center",
         },
         emptySubtitle: {
           ...typo.bodyMd,
           color: colors.onSurfaceVariant,
-          textAlign: 'center',
+          textAlign: "center",
           maxWidth: 320,
           lineHeight: 20,
         },
         emptyActionsRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.sm,
           marginTop: gutters.sm,
-          flexWrap: 'wrap',
-          justifyContent: 'center',
+          flexWrap: "wrap",
+          justifyContent: "center",
         },
         primaryActionBtn: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.xs,
           backgroundColor: colors.primary,
           paddingHorizontal: gutters.lg,
@@ -285,11 +299,11 @@ export function ContactsListScreen({
         primaryActionBtnText: {
           ...typo.labelMd,
           color: colors.onPrimary,
-          fontWeight: '600',
+          fontWeight: "600",
         },
         secondaryActionBtn: {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: "row",
+          alignItems: "center",
           gap: gutters.xs,
           backgroundColor: colors.surface,
           borderWidth: 1,
@@ -301,7 +315,7 @@ export function ContactsListScreen({
         secondaryActionBtnText: {
           ...typo.labelMd,
           color: colors.onSurface,
-          fontWeight: '600',
+          fontWeight: "600",
         },
       }),
     [r, colors, gutters, typo, embeddedInTablet],
@@ -313,7 +327,13 @@ export function ContactsListScreen({
         <AppHeader
           title="Contacts"
           rightSlot={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: gutters.xs }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: gutters.xs,
+              }}
+            >
               <Pressable
                 onPress={handleImportContacts}
                 disabled={importing}
@@ -325,13 +345,13 @@ export function ContactsListScreen({
                   <BookUser size={16} color={colors.primary} />
                 )}
                 <Text style={styles.importBtnText}>
-                  {importing ? 'Importing...' : 'Import'}
+                  {importing ? "Importing..." : "Import"}
                 </Text>
               </Pressable>
-              <Pressable onPress={() => setModalOpen(true)} style={styles.addBtn}>
+              {/* <Pressable onPress={() => setModalOpen(true)} style={styles.addBtn}>
                 <UserPlus size={16} color={colors.onPrimaryContainer} />
                 <Text style={styles.addBtnText}>Add</Text>
-              </Pressable>
+              </Pressable> */}
             </View>
           }
         />
@@ -361,7 +381,8 @@ export function ContactsListScreen({
               <Search size={36} color={colors.onSurfaceVariant} />
               <Text style={styles.emptyTitle}>No matching contacts</Text>
               <Text style={styles.emptySubtitle}>
-                No contacts match &quot;{search}&quot;. Try checking for typos or searching a different term.
+                No contacts match &quot;{search}&quot;. Try checking for typos
+                or searching a different term.
               </Text>
             </View>
           ) : (
@@ -371,7 +392,8 @@ export function ContactsListScreen({
               </View>
               <Text style={styles.emptyTitle}>No Contacts Yet</Text>
               <Text style={styles.emptySubtitle}>
-                Add individual client leads or quickly import existing contacts from your phonebook.
+                Add individual client leads or quickly import existing contacts
+                from your phonebook.
               </Text>
               <View style={styles.emptyActionsRow}>
                 <Pressable
@@ -385,7 +407,7 @@ export function ContactsListScreen({
                     <BookUser size={16} color={colors.onPrimary} />
                   )}
                   <Text style={styles.primaryActionBtnText}>
-                    {importing ? 'Importing...' : 'Import from Phone'}
+                    {importing ? "Importing..." : "Import from Phone"}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -426,14 +448,16 @@ export function ContactsListScreen({
                 </Text>
                 {item.company || item.location ? (
                   <Text style={styles.subMeta} numberOfLines={1}>
-                    {[item.company, item.location].filter(Boolean).join(' · ')}
+                    {[item.company, item.location].filter(Boolean).join(" · ")}
                   </Text>
                 ) : null}
               </View>
             </View>
 
             <View style={styles.cardRight}>
-              {item.lastOutcome ? <OutcomeBadge outcome={item.lastOutcome} /> : null}
+              {item.lastOutcome ? (
+                <OutcomeBadge outcome={item.lastOutcome} />
+              ) : null}
               <Pressable
                 onPress={() =>
                   onStartCall({
@@ -453,7 +477,10 @@ export function ContactsListScreen({
         )}
       />
 
-      <ContactFormModal visible={modalOpen} onClose={() => setModalOpen(false)} />
+      <ContactFormModal
+        visible={modalOpen}
+        onClose={() => setModalOpen(false)}
+      />
     </View>
   );
 
@@ -462,7 +489,7 @@ export function ContactsListScreen({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
       {inner}
     </SafeAreaView>
   );

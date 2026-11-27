@@ -1,20 +1,29 @@
 import { create } from 'zustand';
 import {
   ActiveCallSession,
+  AppNotification,
   CallLog,
   CallbackReminder,
   Contact,
   DispositionSavePayload,
+  isAutoDoneOutcome,
   OutcomeType,
   PendingDisposition,
 } from '../types';
 import {
   initDatabase,
+  persistAllNotificationsRead,
   persistCallLog,
   persistCallLogReminderCompleted,
+  persistCallLogsReminderCompletedByPhone,
+  persistClearAllNotifications,
   persistContact,
+  persistDeleteNotification,
+  persistNotification,
+  persistNotificationRead,
   persistReminder,
   persistReminderCompletion,
+  persistRemindersCompletionByPhone,
 } from '../storage/database';
 import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from '../storage/seedData';
 import {
@@ -43,6 +52,8 @@ interface CrmState {
   activeCall: ActiveCallSession | null;
   pendingDisposition: PendingDisposition | null;
   selectedCallIdForTablet: string | null;
+  notifications: AppNotification[];
+  isNotificationsModalOpen: boolean;
 
   hydrate: () => Promise<void>;
   syncDeviceCallLogs: (limit?: number) => Promise<void>;
@@ -75,6 +86,21 @@ interface CrmState {
   setSelectedCallIdForTablet: (id: string | null) => void;
   importDeviceContacts: (limit?: number) => Promise<{ imported: number; total: number }>;
   linkRecordingToCallLog: (callLogId: string, recordingPath: string) => void;
+
+  addNotification: (input: {
+    id?: string;
+    title: string;
+    body: string;
+    data?: Record<string, any>;
+    timestamp?: number;
+    isRead?: boolean;
+  }) => AppNotification;
+  markNotificationAsRead: (id: string) => void;
+  markAllNotificationsAsRead: () => void;
+  clearAllNotifications: () => void;
+  deleteNotification: (id: string) => void;
+  openNotificationsModal: () => void;
+  closeNotificationsModal: () => void;
 }
 
 function makeId(prefix: string): string {
@@ -126,6 +152,8 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   activeCall: null,
   pendingDisposition: null,
   selectedCallIdForTablet: null,
+  notifications: [],
+  isNotificationsModalOpen: false,
 
   hydrate: async () => {
     const data = await initDatabase();
@@ -155,6 +183,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         savedCallLogs: data.callLogs,
         callLogs: merged,
         reminders: reconciledReminders,
+        notifications: data.notifications || [],
         selectedCallIdForTablet: state.selectedCallIdForTablet ?? merged[0]?.id ?? null,
       };
     });
@@ -248,6 +277,18 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   },
 
   handleNativeCallEnded: (event) => {
+    if (CallManager.isAvailable()) {
+      CallManager.clearPendingCallEnded();
+    }
+    const currentPending = get().pendingDisposition;
+    if (
+      currentPending &&
+      currentPending.phone === event.phoneNumber &&
+      Math.abs((currentPending.timestamp || 0) - (event.startTime || Date.now())) < 4000
+    ) {
+      return currentPending;
+    }
+
     const session = get().activeCall;
     const resolvedPhone =
       (event.phoneNumber && event.phoneNumber !== 'Unknown'
@@ -258,9 +299,15 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         ? get().contacts.find((c) => c.id === session.contactId)
         : undefined) ?? get().findContactByPhone(resolvedPhone);
 
+    const resolvedContactName =
+      matched?.name ||
+      (event.contactName && event.contactName.trim().length > 0 ? event.contactName.trim() : '') ||
+      (session?.contactId ? session?.contactName : '') ||
+      '';
+
     const pending: PendingDisposition = {
       contactId: matched?.id ?? session?.contactId ?? null,
-      contactName: matched?.name ?? (session?.contactId ? session?.contactName : '') ?? '',
+      contactName: resolvedContactName,
       phone: matched?.phone ?? resolvedPhone,
       durationSeconds: Math.max(0, event.durationSeconds),
       direction: event.direction || 'outgoing',
@@ -276,14 +323,58 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     set({ activeCall: null, pendingDisposition: pending });
     void get().syncDeviceCallLogs(50);
 
+    // If phone is still 'Unknown' or contactName is missing, schedule a 500ms check
+    // against native call logs (in case Android took a moment to flush to CallLog.Calls)
+    if (CallManager.isAvailable() && (pending.phone === 'Unknown' || !pending.contactName)) {
+      setTimeout(async () => {
+        try {
+          const recentLogs = await CallManager.getDeviceCallLogs(5);
+          if (recentLogs && recentLogs.length > 0) {
+            const latest = recentLogs[0];
+            const currentPending = get().pendingDisposition;
+            if (currentPending && (currentPending.phone === 'Unknown' || !currentPending.contactName)) {
+              const enrichedPhone =
+                currentPending.phone !== 'Unknown' ? currentPending.phone : latest.phoneNumber;
+              const matchedContact = get().findContactByPhone(enrichedPhone);
+              const enrichedName =
+                matchedContact?.name ||
+                currentPending.contactName ||
+                latest.contactName ||
+                '';
+              const enrichedContactId = matchedContact?.id ?? currentPending.contactId;
+
+              set({
+                pendingDisposition: {
+                  ...currentPending,
+                  phone: enrichedPhone,
+                  contactName: enrichedName,
+                  contactId: enrichedContactId,
+                  durationSeconds:
+                    currentPending.durationSeconds > 0
+                      ? currentPending.durationSeconds
+                      : latest.durationSeconds,
+                  recordingPath: currentPending.recordingPath || latest.recordingPath || null,
+                },
+              });
+            }
+          }
+        } catch (_err) {}
+      }, 500);
+    }
+
     // Auto-scan for native phone dialer recording (Samsung, MediaStore) if call was connected
     if (!pending.recordingPath && CallManager.isAvailable() && pending.durationSeconds > 0) {
       setTimeout(async () => {
         try {
-          const found = await CallManager.findDeviceRecording(pending.phone, pending.timestamp);
+          const current = get().pendingDisposition;
+          const phoneToScan =
+            current?.phone && current.phone !== 'Unknown' ? current.phone : pending.phone;
+          const found = await CallManager.findDeviceRecording(phoneToScan, pending.timestamp);
           if (found) {
             set((state) =>
-              state.pendingDisposition && state.pendingDisposition.phone === pending.phone
+              state.pendingDisposition &&
+              (state.pendingDisposition.phone === phoneToScan ||
+                state.pendingDisposition.phone === pending.phone)
                 ? {
                     pendingDisposition: {
                       ...state.pendingDisposition,
@@ -336,6 +427,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         recordingPath: callLog.recordingPath ?? null,
         initialNote: callLog.callNotes || callLog.note,
         initialTags: callLog.tags,
+        initialOutcome: callLog.outcome,
       },
     });
   },
@@ -381,7 +473,9 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       };
     }
 
-    const reminderSchedule = payload.remindCallback
+    const isAutoDone = isAutoDoneOutcome(payload.outcome);
+
+    const reminderSchedule = (!isAutoDone && payload.remindCallback)
       ? resolveReminderSchedule(
           payload.reminderPreset,
           payload.customReminderLabel,
@@ -400,7 +494,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     let reminderId = existingLog?.reminderId;
     let newReminder: CallbackReminder | null = null;
-    if (payload.remindCallback && reminderSchedule) {
+    if (!isAutoDone && payload.remindCallback && reminderSchedule) {
       if (!reminderId) {
         reminderId = makeId('rem');
       }
@@ -419,6 +513,8 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         createdAt: now,
       };
     }
+
+    const isMarkedDone = isAutoDone || !payload.remindCallback;
 
     const savedLog: CallLog = {
       id: logId,
@@ -441,8 +537,11 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       note: payload.note.trim(),
       callNotes: payload.callNotes.trim() || payload.note.trim(),
       tags: payload.tags,
-      reminderLabel: reminderSchedule?.dueLabel,
-      reminderCompleted: false,
+      reminderLabel:
+        reminderSchedule?.dueLabel ??
+        existingLog?.reminderLabel ??
+        (isAutoDone ? `${payload.outcome} (Done)` : undefined),
+      reminderCompleted: isMarkedDone,
       reminderId: newReminder ? reminderId : undefined,
     };
 
@@ -453,18 +552,31 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         : [existingContact!, ...state.contacts];
 
       const logExists = state.savedCallLogs.some((l) => l.id === savedLog.id);
-      const nextSaved = logExists
+      let nextSaved = logExists
         ? state.savedCallLogs.map((l) => (l.id === savedLog.id ? savedLog : l))
         : [savedLog, ...state.savedCallLogs];
 
-      const merged = mergeCallLogs(nextSaved, [], nextContacts);
+      if (isAutoDone) {
+        nextSaved = nextSaved.map((l) =>
+          phonesMatch(l.phone, cleanedPhone) ? { ...l, reminderCompleted: true } : l,
+        );
+      }
+
       let nextReminders = state.reminders;
-      if (newReminder) {
+      if (isAutoDone) {
+        nextReminders = nextReminders.map((r) =>
+          phonesMatch(r.phone, cleanedPhone) || (reminderId && r.id === reminderId)
+            ? { ...r, completed: true }
+            : r,
+        );
+      } else if (newReminder) {
         const exists = nextReminders.some((r) => r.id === newReminder!.id);
         nextReminders = exists
           ? nextReminders.map((r) => (r.id === newReminder!.id ? newReminder! : r))
           : [newReminder, ...nextReminders];
       }
+
+      const merged = mergeCallLogs(nextSaved, [], nextContacts);
 
       return {
         contacts: nextContacts,
@@ -478,7 +590,14 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     void persistContact(existingContact);
     void persistCallLog(savedLog);
-    if (newReminder) {
+    if (isAutoDone) {
+      void cancelCallbackNotifications(cleanedPhone);
+      void persistRemindersCompletionByPhone(cleanedPhone, true);
+      void persistCallLogsReminderCompletedByPhone(cleanedPhone, true);
+      if (reminderId) {
+        void persistReminderCompletion(reminderId, true);
+      }
+    } else if (newReminder) {
       void persistReminder(newReminder);
       void scheduleCallbackNotifications({
         contactId: existingContact.id,
@@ -498,19 +617,30 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     let targetLog = get().callLogs.find((l) => l.id === callLogId);
     if (!targetLog) return;
 
+    const isAutoDone = isAutoDoneOutcome(outcome);
+
     let updatedLog: CallLog = {
       ...targetLog,
       id: targetLog.isDeviceSynced ? makeId('call') : targetLog.id,
       outcome,
+      reminderCompleted: isAutoDone ? true : targetLog.reminderCompleted,
+      reminderLabel:
+        targetLog.reminderLabel ?? (isAutoDone ? `${outcome} (Done)` : undefined),
       isDeviceSynced: false,
     };
     let updatedContact: Contact | undefined;
 
     set((state) => {
       const existsInSaved = state.savedCallLogs.some((l) => l.id === updatedLog.id);
-      const nextSaved = existsInSaved
+      let nextSaved = existsInSaved
         ? state.savedCallLogs.map((l) => (l.id === updatedLog.id ? updatedLog : l))
         : [updatedLog, ...state.savedCallLogs];
+
+      if (isAutoDone) {
+        nextSaved = nextSaved.map((l) =>
+          phonesMatch(l.phone, targetLog!.phone) ? { ...l, reminderCompleted: true } : l,
+        );
+      }
 
       const nextContacts = updatedLog.contactId
         ? state.contacts.map((c) => {
@@ -520,17 +650,36 @@ export const useCrmStore = create<CrmState>((set, get) => ({
           })
         : state.contacts;
 
+      let nextReminders = state.reminders;
+      if (isAutoDone) {
+        nextReminders = nextReminders.map((r) =>
+          phonesMatch(r.phone, targetLog!.phone) ||
+          (targetLog!.reminderId && r.id === targetLog!.reminderId)
+            ? { ...r, completed: true }
+            : r,
+        );
+      }
+
       const merged = mergeCallLogs(nextSaved, [], nextContacts);
       return {
         savedCallLogs: nextSaved,
         callLogs: merged,
         contacts: nextContacts,
+        reminders: nextReminders,
         selectedCallIdForTablet: updatedLog.id,
       };
     });
 
     void persistCallLog(updatedLog);
     if (updatedContact) void persistContact(updatedContact);
+    if (isAutoDone) {
+      void cancelCallbackNotifications(targetLog.phone);
+      void persistRemindersCompletionByPhone(targetLog.phone, true);
+      void persistCallLogsReminderCompletedByPhone(targetLog.phone, true);
+      if (targetLog.reminderId) {
+        void persistReminderCompletion(targetLog.reminderId, true);
+      }
+    }
   },
 
   upsertContact: (input) => {
@@ -822,5 +971,65 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
 
     return { imported: importedCount, total: rawList.length };
+  },
+
+  addNotification: (input) => {
+    const notif: AppNotification = {
+      id: input.id || makeId('notif'),
+      title: input.title,
+      body: input.body,
+      data: input.data || {},
+      timestamp: input.timestamp || Date.now(),
+      isRead: Boolean(input.isRead),
+    };
+    set((state) => {
+      const exists = state.notifications.some((n) => n.id === notif.id);
+      if (exists) {
+        return {
+          notifications: state.notifications.map((n) => (n.id === notif.id ? notif : n)),
+        };
+      }
+      return {
+        notifications: [notif, ...state.notifications],
+      };
+    });
+    void persistNotification(notif);
+    return notif;
+  },
+
+  markNotificationAsRead: (id) => {
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === id ? { ...n, isRead: true } : n,
+      ),
+    }));
+    void persistNotificationRead(id, true);
+  },
+
+  markAllNotificationsAsRead: () => {
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, isRead: true })),
+    }));
+    void persistAllNotificationsRead();
+  },
+
+  clearAllNotifications: () => {
+    set({ notifications: [] });
+    void persistClearAllNotifications();
+  },
+
+  deleteNotification: (id) => {
+    set((state) => ({
+      notifications: state.notifications.filter((n) => n.id !== id),
+    }));
+    void persistDeleteNotification(id);
+  },
+
+  openNotificationsModal: () => {
+    set({ isNotificationsModalOpen: true });
+  },
+
+  closeNotificationsModal: () => {
+    set({ isNotificationsModalOpen: false });
   },
 }));

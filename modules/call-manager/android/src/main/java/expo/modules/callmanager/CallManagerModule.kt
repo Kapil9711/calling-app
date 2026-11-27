@@ -34,6 +34,32 @@ class CallManagerModule : Module() {
     private const val TAG = "LeadCareManager"
     private var lastForegroundTriggerTime: Long = 0L
 
+    const val PREFS_NAME = "leadcare_call_prefs"
+    const val KEY_PENDING_PHONE = "pending_call_phone"
+    const val KEY_PENDING_NAME = "pending_call_name"
+    const val KEY_PENDING_DURATION = "pending_call_duration"
+    const val KEY_PENDING_DIRECTION = "pending_call_direction"
+    const val KEY_PENDING_START_TIME = "pending_call_start_time"
+    const val KEY_PENDING_RECORDING = "pending_call_recording"
+    const val KEY_PENDING_SAVED_AT = "pending_call_saved_at"
+
+    data class LatestCallDetails(
+      val phoneNumber: String,
+      val contactName: String?,
+      val durationSeconds: Int,
+      val direction: String,
+      val timestamp: Long
+    )
+
+    fun hasPermission(ctx: Context, permission: String): Boolean {
+      return ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun normalizeDigits(raw: String?): String {
+      if (raw.isNullOrBlank()) return ""
+      return raw.filter { it.isDigit() }
+    }
+
     fun hasOverlayPermission(ctx: Context): Boolean {
       return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
         Settings.canDrawOverlays(ctx)
@@ -70,12 +96,290 @@ class CallManagerModule : Module() {
       }
     }
 
-    fun bringAppToForeground(ctx: Context, phoneNumber: String? = null) {
+    fun savePendingCallDisposition(
+      ctx: Context,
+      phoneNumber: String,
+      contactName: String?,
+      durationSeconds: Int,
+      direction: String,
+      startTime: Long,
+      recordingPath: String?
+    ) {
+      try {
+        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().apply {
+          putString(KEY_PENDING_PHONE, phoneNumber)
+          putString(KEY_PENDING_NAME, contactName)
+          putInt(KEY_PENDING_DURATION, durationSeconds)
+          putString(KEY_PENDING_DIRECTION, direction)
+          putLong(KEY_PENDING_START_TIME, startTime)
+          putString(KEY_PENDING_RECORDING, recordingPath)
+          putLong(KEY_PENDING_SAVED_AT, System.currentTimeMillis())
+          apply()
+        }
+        Log.d(TAG, "Saved pending call disposition: $phoneNumber ($contactName)")
+      } catch (e: Exception) {
+        Log.w(TAG, "Failed to save pending call disposition: ${e.message}")
+      }
+    }
+
+    fun getPendingCallDisposition(ctx: Context): Map<String, Any?>? {
+      return try {
+        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val savedAt = prefs.getLong(KEY_PENDING_SAVED_AT, 0L)
+        val now = System.currentTimeMillis()
+        if (savedAt <= 0L || (now - savedAt) > 180_000L) {
+          clearPendingCallDisposition(ctx)
+          return null
+        }
+        val phone = prefs.getString(KEY_PENDING_PHONE, null) ?: return null
+        val name = prefs.getString(KEY_PENDING_NAME, null)
+        val duration = prefs.getInt(KEY_PENDING_DURATION, 0)
+        val direction = prefs.getString(KEY_PENDING_DIRECTION, "outgoing") ?: "outgoing"
+        val startTime = prefs.getLong(KEY_PENDING_START_TIME, savedAt)
+        val recording = prefs.getString(KEY_PENDING_RECORDING, null)
+
+        mapOf(
+          "phoneNumber" to phone,
+          "contactName" to name,
+          "durationSeconds" to duration,
+          "direction" to direction,
+          "startTime" to startTime.toDouble(),
+          "recordingPath" to recording
+        )
+      } catch (e: Exception) {
+        Log.w(TAG, "Failed to get pending call disposition: ${e.message}")
+        null
+      }
+    }
+
+    fun clearPendingCallDisposition(ctx: Context) {
+      try {
+        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().clear().apply()
+      } catch (_: Exception) {}
+    }
+
+    fun lookupContactName(ctx: Context, phoneNumber: String): String? {
+      if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) return null
+      if (phoneNumber.isBlank() || phoneNumber == "Unknown") return null
+      return try {
+        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(phoneNumber))
+        val projection = arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME)
+        ctx.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+          if (cursor.moveToFirst()) {
+            val idx = cursor.getColumnIndex(ContactsContract.PhoneLookup.DISPLAY_NAME)
+            if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() } else null
+          } else null
+        }
+      } catch (e: Exception) {
+        null
+      }
+    }
+
+    fun lookupLatestCallNumber(ctx: Context?): String? {
+      if (ctx == null || !hasPermission(ctx, Manifest.permission.READ_CALL_LOG)) return null
+      return try {
+        val cursor = ctx.contentResolver.query(
+          CallLog.Calls.CONTENT_URI,
+          arrayOf(CallLog.Calls.NUMBER),
+          null,
+          null,
+          "${CallLog.Calls.DATE} DESC"
+        )
+        cursor?.use {
+          if (it.moveToFirst()) it.getString(0) else null
+        }
+      } catch (_: Exception) {
+        null
+      }
+    }
+
+    fun queryLatestDeviceCall(
+      ctx: Context?,
+      maxAgeMs: Long = 180_000L,
+      minStartTimeMs: Long = 0L
+    ): LatestCallDetails? {
+      if (ctx == null || !hasPermission(ctx, Manifest.permission.READ_CALL_LOG)) return null
+      return try {
+        val projection = arrayOf(
+          CallLog.Calls._ID,
+          CallLog.Calls.NUMBER,
+          CallLog.Calls.CACHED_NAME,
+          CallLog.Calls.TYPE,
+          CallLog.Calls.DATE,
+          CallLog.Calls.DURATION
+        )
+        val now = System.currentTimeMillis()
+        val cursor = ctx.contentResolver.query(
+          CallLog.Calls.CONTENT_URI,
+          projection,
+          null,
+          null,
+          "${CallLog.Calls.DATE} DESC"
+        )
+        cursor?.use { c ->
+          if (c.moveToFirst()) {
+            val numIdx = c.getColumnIndex(CallLog.Calls.NUMBER)
+            val nameIdx = c.getColumnIndex(CallLog.Calls.CACHED_NAME)
+            val typeIdx = c.getColumnIndex(CallLog.Calls.TYPE)
+            val dateIdx = c.getColumnIndex(CallLog.Calls.DATE)
+            val durIdx = c.getColumnIndex(CallLog.Calls.DURATION)
+
+            val number = if (numIdx >= 0) c.getString(numIdx) else null
+            val cachedName = if (nameIdx >= 0) c.getString(nameIdx) else null
+            val typeInt = if (typeIdx >= 0) c.getInt(typeIdx) else CallLog.Calls.OUTGOING_TYPE
+            val timestamp = if (dateIdx >= 0) c.getLong(dateIdx) else 0L
+            val duration = if (durIdx >= 0) c.getInt(durIdx) else 0
+
+            if (!number.isNullOrBlank()) {
+              val isRecent = (now - timestamp) <= maxAgeMs || (minStartTimeMs > 0L && timestamp >= (minStartTimeMs - 15_000L))
+              if (isRecent) {
+                val resolvedName = cachedName?.takeIf { it.isNotBlank() } ?: lookupContactName(ctx, number)
+                val direction = when (typeInt) {
+                  CallLog.Calls.INCOMING_TYPE -> "incoming"
+                  CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> "missed"
+                  else -> "outgoing"
+                }
+                return LatestCallDetails(
+                  phoneNumber = number,
+                  contactName = resolvedName,
+                  durationSeconds = duration,
+                  direction = direction,
+                  timestamp = timestamp
+                )
+              }
+            }
+          }
+          null
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "queryLatestDeviceCall error: ${e.message}")
+        null
+      }
+    }
+
+    fun findMatchingPhoneRecording(
+      ctx: Context,
+      phoneNumber: String,
+      callStartTimeMs: Long,
+      callEndTimeMs: Long = System.currentTimeMillis()
+    ): String? {
+      val norm = normalizeDigits(phoneNumber)
+      val suffix = if (norm.length > 7) norm.takeLast(10) else norm
+      val startTime = if (callStartTimeMs > 0L) callStartTimeMs else callEndTimeMs - 60_000L
+
+      // 1. Query MediaStore Audio
+      try {
+        val projection = arrayOf(
+          MediaStore.Audio.Media._ID,
+          MediaStore.Audio.Media.DATA,
+          MediaStore.Audio.Media.DISPLAY_NAME,
+          MediaStore.Audio.Media.TITLE,
+          MediaStore.Audio.Media.DATE_MODIFIED
+        )
+        val minDateSec = (startTime - 180_000L) / 1000L
+        val maxDateSec = (callEndTimeMs + 180_000L) / 1000L
+        val selection = "${MediaStore.Audio.Media.DATE_MODIFIED} >= ? AND ${MediaStore.Audio.Media.DATE_MODIFIED} <= ?"
+        val selectionArgs = arrayOf(minDateSec.toString(), maxDateSec.toString())
+
+        val cursor = ctx.contentResolver.query(
+          MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+          projection,
+          selection,
+          selectionArgs,
+          "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
+        )
+
+        cursor?.use { c ->
+          val dataIdx = c.getColumnIndex(MediaStore.Audio.Media.DATA)
+          val nameIdx = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
+          val titleIdx = c.getColumnIndex(MediaStore.Audio.Media.TITLE)
+
+          while (c.moveToNext()) {
+            val path = if (dataIdx >= 0) c.getString(dataIdx) else null
+            val name = if (nameIdx >= 0) c.getString(nameIdx) else ""
+            val title = if (titleIdx >= 0) c.getString(titleIdx) else ""
+            val combined = "${name.orEmpty()} ${title.orEmpty()} ${path.orEmpty()}"
+
+            if (suffix.isNotEmpty() && combined.contains(suffix)) {
+              if (path != null && File(path).exists() && File(path).length() > 0L) {
+                return path
+              }
+            }
+            if (combined.contains("Call", ignoreCase = true) || combined.contains("Recordings/Call", ignoreCase = true)) {
+              if (path != null && File(path).exists() && File(path).length() > 0L) {
+                return path
+              }
+            }
+          }
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "Error querying MediaStore for recordings: ${e.message}")
+      }
+
+      // 2. Scan standard device recording directories
+      val candidateDirs = listOf(
+        File(Environment.getExternalStorageDirectory(), "Recordings/Call"),
+        File(Environment.getExternalStorageDirectory(), "Recordings"),
+        File(Environment.getExternalStorageDirectory(), "Call"),
+        File(Environment.getExternalStorageDirectory(), "Music/Recordings/Call"),
+        File(Environment.getExternalStorageDirectory(), "Voice Recorder"),
+        File(Environment.getExternalStorageDirectory(), "Sounds"),
+        File(ctx.filesDir, "recordings")
+      )
+
+      val validExtensions = setOf("m4a", "mp3", "amr", "3gp", "aac", "wav", "ogg")
+
+      for (dir in candidateDirs) {
+        if (!dir.exists() || !dir.isDirectory) continue
+        val files = dir.listFiles { f ->
+          f.isFile && f.length() > 0L && validExtensions.contains(f.extension.lowercase())
+        } ?: continue
+
+        for (file in files) {
+          val name = file.name
+          if (suffix.isNotEmpty() && normalizeDigits(name).contains(suffix)) {
+            return file.absolutePath
+          }
+          val lastMod = file.lastModified()
+          if (abs(lastMod - callEndTimeMs) <= 180_000L || abs(lastMod - startTime) <= 180_000L) {
+            if (name.contains("Call", ignoreCase = true) || dir.name.contains("Call", ignoreCase = true)) {
+              return file.absolutePath
+            }
+          }
+        }
+      }
+
+      return null
+    }
+
+    fun bringAppToForeground(
+      ctx: Context,
+      phoneNumber: String? = null,
+      contactName: String? = null,
+      durationSeconds: Int = 0,
+      direction: String = "outgoing",
+      startTime: Long = System.currentTimeMillis(),
+      recordingPath: String? = null
+    ) {
       val now = System.currentTimeMillis()
       if (now - lastForegroundTriggerTime < 800L) {
         return
       }
       lastForegroundTriggerTime = now
+
+      if (!phoneNumber.isNullOrBlank()) {
+        savePendingCallDisposition(
+          ctx,
+          phoneNumber,
+          contactName,
+          durationSeconds,
+          direction,
+          startTime,
+          recordingPath
+        )
+      }
 
       try {
         val launchIntent = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
@@ -88,6 +392,15 @@ class CallManagerModule : Module() {
           putExtra("from_call_overlay", true)
           if (!phoneNumber.isNullOrBlank()) {
             putExtra("phone_number", phoneNumber)
+          }
+          if (!contactName.isNullOrBlank()) {
+            putExtra("contact_name", contactName)
+          }
+          putExtra("duration_seconds", durationSeconds)
+          putExtra("call_direction", direction)
+          putExtra("call_start_time", startTime)
+          if (!recordingPath.isNullOrBlank()) {
+            putExtra("recording_path", recordingPath)
           }
         }
         if (launchIntent != null) {
@@ -162,6 +475,17 @@ class CallManagerModule : Module() {
     Function("bringAppToForeground") {
       val ctx = appContext.reactContext ?: return@Function false
       bringAppToForeground(ctx, activePhoneNumber)
+      true
+    }
+
+    Function("getPendingCallEnded") {
+      val ctx = appContext.reactContext ?: return@Function null
+      getPendingCallDisposition(ctx)
+    }
+
+    Function("clearPendingCallEnded") {
+      val ctx = appContext.reactContext ?: return@Function false
+      clearPendingCallDisposition(ctx)
       true
     }
 
@@ -366,15 +690,6 @@ class CallManagerModule : Module() {
     }
   }
 
-  private fun hasPermission(ctx: Context, permission: String): Boolean {
-    return ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
-  }
-
-  private fun normalizeDigits(raw: String?): String {
-    if (raw.isNullOrBlank()) return ""
-    return raw.filter { it.isDigit() }
-  }
-
   @SuppressLint("MissingPermission")
   private fun tryRegisterTelephonyListener(): Boolean {
     val ctx = appContext.reactContext ?: return false
@@ -463,7 +778,7 @@ class CallManagerModule : Module() {
         if (lastCallState == TelephonyManager.CALL_STATE_OFFHOOK) return
         lastCallState = state
 
-        val resolvedPhone = activePhoneNumber ?: pendingOutgoingPhone ?: "Unknown"
+        val resolvedPhone = activePhoneNumber ?: pendingOutgoingPhone
         activePhoneNumber = resolvedPhone
         activeDirection = if (hadRinging) "incoming" else "outgoing"
         callStartTimeMs = System.currentTimeMillis()
@@ -472,7 +787,7 @@ class CallManagerModule : Module() {
         sendEvent(
           "onCallStarted",
           bundleOf(
-            "phoneNumber" to resolvedPhone,
+            "phoneNumber" to (resolvedPhone ?: "Unknown"),
             "direction" to activeDirection,
             "startTime" to callStartTimeMs.toDouble(),
             "recordingPath" to null
@@ -489,14 +804,47 @@ class CallManagerModule : Module() {
         val ctx = appContext.reactContext
         stopRecordingService()
 
-        val resolvedPhone = activePhoneNumber ?: pendingOutgoingPhone ?: lookupLatestCallNumber(ctx) ?: "Unknown"
+        // If phone wasn't tracked (e.g. user called directly from native dialer),
+        // query CallLog.Calls with a brief delay for Android OS to flush the new call entry.
+        val currentKnownPhone = activePhoneNumber?.takeIf { it.isNotBlank() && it != "Unknown" }
+          ?: pendingOutgoingPhone?.takeIf { it.isNotBlank() && it != "Unknown" }
+
+        var latestCall: LatestCallDetails? = null
+        if (ctx != null) {
+          latestCall = queryLatestDeviceCall(ctx)
+          if (latestCall == null && currentKnownPhone == null) {
+            try {
+              Thread.sleep(250L)
+            } catch (_: Exception) {}
+            latestCall = queryLatestDeviceCall(ctx)
+          }
+        }
+
+        val resolvedPhone = currentKnownPhone
+          ?: latestCall?.phoneNumber
+          ?: lookupLatestCallNumber(ctx)
+          ?: "Unknown"
+
+        val resolvedContactName = latestCall?.contactName
+          ?: (if (ctx != null && resolvedPhone != "Unknown") lookupContactName(ctx, resolvedPhone) else null)
+
         val endTime = System.currentTimeMillis()
-        val durationSeconds = if (wasOffhook && callStartTimeMs > 0L) {
+        var durationSeconds = if (wasOffhook && callStartTimeMs > 0L) {
           ((endTime - callStartTimeMs) / 1000L).toInt().coerceAtLeast(1)
         } else {
           0
         }
-        val finalDirection = if (!wasOffhook && wasRinging) "missed" else activeDirection
+        if (durationSeconds <= 0 && latestCall != null && latestCall.durationSeconds > 0) {
+          durationSeconds = latestCall.durationSeconds
+        }
+
+        val finalDirection = if (!wasOffhook && wasRinging) {
+          "missed"
+        } else if (latestCall != null && (activeDirection == "outgoing" || activeDirection == "incoming")) {
+          latestCall.direction
+        } else {
+          activeDirection
+        }
 
         // Discover call recording produced by native phone dialer (Samsung etc.)
         val validRecordingPath = if (ctx != null && durationSeconds > 0) {
@@ -507,15 +855,24 @@ class CallManagerModule : Module() {
           "onCallEnded",
           bundleOf(
             "phoneNumber" to resolvedPhone,
+            "contactName" to resolvedContactName,
             "direction" to finalDirection,
-            "startTime" to (if (callStartTimeMs > 0L) callStartTimeMs else endTime).toDouble(),
+            "startTime" to (if (callStartTimeMs > 0L) callStartTimeMs else (latestCall?.timestamp ?: endTime)).toDouble(),
             "durationSeconds" to durationSeconds,
             "recordingPath" to validRecordingPath
           )
         )
 
         if (ctx != null) {
-          bringAppToForeground(ctx, resolvedPhone)
+          bringAppToForeground(
+            ctx,
+            phoneNumber = resolvedPhone,
+            contactName = resolvedContactName,
+            durationSeconds = durationSeconds,
+            direction = finalDirection,
+            startTime = if (callStartTimeMs > 0L) callStartTimeMs else (latestCall?.timestamp ?: endTime),
+            recordingPath = validRecordingPath
+          )
         }
 
         hadRinging = false
@@ -536,24 +893,6 @@ class CallManagerModule : Module() {
       ctx.startService(stopIntent)
     } catch (e: Exception) {
       Log.w(TAG, "Error stopping recording service: ${e.message}")
-    }
-  }
-
-  private fun lookupLatestCallNumber(ctx: Context?): String? {
-    if (ctx == null || !hasPermission(ctx, Manifest.permission.READ_CALL_LOG)) return null
-    return try {
-      val cursor = ctx.contentResolver.query(
-        CallLog.Calls.CONTENT_URI,
-        arrayOf(CallLog.Calls.NUMBER),
-        null,
-        null,
-        "${CallLog.Calls.DATE} DESC"
-      )
-      cursor?.use {
-        if (it.moveToFirst()) it.getString(0) else null
-      }
-    } catch (_: Exception) {
-      null
     }
   }
 
@@ -619,23 +958,6 @@ class CallManagerModule : Module() {
     return list
   }
 
-  private fun lookupContactName(ctx: Context, phoneNumber: String): String? {
-    if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) return null
-    if (phoneNumber.isBlank() || phoneNumber == "Unknown") return null
-    return try {
-      val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(phoneNumber))
-      val projection = arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME)
-      ctx.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) {
-          val idx = cursor.getColumnIndex(ContactsContract.PhoneLookup.DISPLAY_NAME)
-          if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() } else null
-        } else null
-      }
-    } catch (e: Exception) {
-      null
-    }
-  }
-
   private fun queryDeviceContacts(ctx: Context, limit: Int): List<Map<String, Any?>> {
     if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) {
       Log.w(TAG, "queryDeviceContacts: READ_CONTACTS permission not granted")
@@ -686,100 +1008,5 @@ class CallManagerModule : Module() {
       }
     }
     return list
-  }
-
-  private fun findMatchingPhoneRecording(
-    ctx: Context,
-    phoneNumber: String,
-    callStartTimeMs: Long,
-    callEndTimeMs: Long = System.currentTimeMillis()
-  ): String? {
-    val norm = normalizeDigits(phoneNumber)
-    val suffix = if (norm.length > 7) norm.takeLast(10) else norm
-    val startTime = if (callStartTimeMs > 0L) callStartTimeMs else callEndTimeMs - 60_000L
-
-    // 1. Query MediaStore Audio
-    try {
-      val projection = arrayOf(
-        MediaStore.Audio.Media._ID,
-        MediaStore.Audio.Media.DATA,
-        MediaStore.Audio.Media.DISPLAY_NAME,
-        MediaStore.Audio.Media.TITLE,
-        MediaStore.Audio.Media.DATE_MODIFIED
-      )
-      val minDateSec = (startTime - 180_000L) / 1000L
-      val maxDateSec = (callEndTimeMs + 180_000L) / 1000L
-      val selection = "${MediaStore.Audio.Media.DATE_MODIFIED} >= ? AND ${MediaStore.Audio.Media.DATE_MODIFIED} <= ?"
-      val selectionArgs = arrayOf(minDateSec.toString(), maxDateSec.toString())
-
-      val cursor = ctx.contentResolver.query(
-        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-        projection,
-        selection,
-        selectionArgs,
-        "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
-      )
-
-      cursor?.use { c ->
-        val dataIdx = c.getColumnIndex(MediaStore.Audio.Media.DATA)
-        val nameIdx = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
-        val titleIdx = c.getColumnIndex(MediaStore.Audio.Media.TITLE)
-
-        while (c.moveToNext()) {
-          val path = if (dataIdx >= 0) c.getString(dataIdx) else null
-          val name = if (nameIdx >= 0) c.getString(nameIdx) else ""
-          val title = if (titleIdx >= 0) c.getString(titleIdx) else ""
-          val combined = "${name.orEmpty()} ${title.orEmpty()} ${path.orEmpty()}"
-
-          if (suffix.isNotEmpty() && combined.contains(suffix)) {
-            if (path != null && File(path).exists() && File(path).length() > 0L) {
-              return path
-            }
-          }
-          if (combined.contains("Call", ignoreCase = true) || combined.contains("Recordings/Call", ignoreCase = true)) {
-            if (path != null && File(path).exists() && File(path).length() > 0L) {
-              return path
-            }
-          }
-        }
-      }
-    } catch (e: Exception) {
-      Log.w(TAG, "Error querying MediaStore for recordings: ${e.message}")
-    }
-
-    // 2. Scan standard device recording directories
-    val candidateDirs = listOf(
-      File(Environment.getExternalStorageDirectory(), "Recordings/Call"),
-      File(Environment.getExternalStorageDirectory(), "Recordings"),
-      File(Environment.getExternalStorageDirectory(), "Call"),
-      File(Environment.getExternalStorageDirectory(), "Music/Recordings/Call"),
-      File(Environment.getExternalStorageDirectory(), "Voice Recorder"),
-      File(Environment.getExternalStorageDirectory(), "Sounds"),
-      File(ctx.filesDir, "recordings")
-    )
-
-    val validExtensions = setOf("m4a", "mp3", "amr", "3gp", "aac", "wav", "ogg")
-
-    for (dir in candidateDirs) {
-      if (!dir.exists() || !dir.isDirectory) continue
-      val files = dir.listFiles { f ->
-        f.isFile && f.length() > 0L && validExtensions.contains(f.extension.lowercase())
-      } ?: continue
-
-      for (file in files) {
-        val name = file.name
-        if (suffix.isNotEmpty() && normalizeDigits(name).contains(suffix)) {
-          return file.absolutePath
-        }
-        val lastMod = file.lastModified()
-        if (abs(lastMod - callEndTimeMs) <= 180_000L || abs(lastMod - startTime) <= 180_000L) {
-          if (name.contains("Call", ignoreCase = true) || dir.name.contains("Call", ignoreCase = true)) {
-            return file.absolutePath
-          }
-        }
-      }
-    }
-
-    return null
   }
 }

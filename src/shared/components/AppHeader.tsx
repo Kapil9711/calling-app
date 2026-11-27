@@ -4,6 +4,7 @@ import { useNavigation } from 'expo-router';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import { ArrowLeft, Bell, Headphones, Menu } from 'lucide-react-native';
 import { getGlassDockStyle, getGutters, getTypography, RADII } from '../theme';
+import { useCrmStore } from '../store/useCrmStore';
 
 interface AppHeaderProps {
   title?: string;
@@ -36,6 +37,10 @@ export function AppHeader({
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
   const navigation = useNavigation();
+  const openNotificationsModal = useCrmStore((s) => s.openNotificationsModal);
+  const unreadCount = useCrmStore(
+    (s) => s.notifications.filter((n) => !n.isRead).length,
+  );
 
   const handleOpenDrawer = () => {
     try {
@@ -129,13 +134,21 @@ export function AppHeader({
           position: 'relative',
         },
         bellDot: {
-          width: 7,
-          height: 7,
+          minWidth: 15,
+          height: 15,
           borderRadius: RADII.full,
           backgroundColor: colors.primary,
           position: 'absolute',
-          top: 8,
-          right: 8,
+          top: 3,
+          right: 3,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 2,
+        },
+        bellBadgeText: {
+          color: colors.onPrimary,
+          fontSize: 9,
+          fontWeight: '700',
         },
       }),
     [r, colors, typo, gutters, isDark],
@@ -196,7 +209,7 @@ export function AppHeader({
         <View style={styles.rightGroup}>
           {rightSlot ?? (
             <Pressable
-              onPress={handleOpenDrawer}
+              onPress={openNotificationsModal}
               accessibilityRole="button"
               accessibilityLabel="Notifications"
               style={({ pressed }) => [
@@ -205,7 +218,13 @@ export function AppHeader({
               ]}
             >
               <Bell size={18} color={colors.onSurface} />
-              <View style={styles.bellDot} />
+              {unreadCount > 0 ? (
+                <View style={styles.bellDot}>
+                  <Text style={styles.bellBadgeText}>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </Text>
+                </View>
+              ) : null}
             </Pressable>
           )}
         </View>

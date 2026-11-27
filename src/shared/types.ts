@@ -12,6 +12,18 @@ export type OutcomeType =
   | 'Block'
   | 'Other';
 
+export const AUTO_DONE_OUTCOMES: OutcomeType[] = [
+  'Not interested',
+  'Block',
+  'Wrong number',
+  'DNC',
+];
+
+export function isAutoDoneOutcome(outcome?: string | null): boolean {
+  if (!outcome) return false;
+  return (AUTO_DONE_OUTCOMES as string[]).includes(outcome);
+}
+
 export type CallDirection = 'outgoing' | 'incoming' | 'missed';
 
 export type CallLogFilter =
@@ -108,6 +120,7 @@ export interface PendingDisposition {
   recordingPath?: string | null;
   initialNote?: string;
   initialTags: string[];
+  initialOutcome?: OutcomeType;
 }
 
 export interface DispositionSavePayload {
@@ -123,4 +136,13 @@ export interface DispositionSavePayload {
   tags: string[];
   callNotes: string;
   recordingPath?: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  data?: Record<string, any>;
+  timestamp: number;
+  isRead: boolean;
 }

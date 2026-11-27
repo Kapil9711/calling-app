@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { CallLog, CallbackReminder, Contact } from '../types';
+import { AppNotification, CallLog, CallbackReminder, Contact } from '../types';
 import { SEED_CALL_LOGS, SEED_CONTACTS, SEED_REMINDERS } from './seedData';
 
 const DB_NAME = 'leadcare_crm.db';
@@ -11,6 +11,15 @@ async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
     dbPromise = SQLite.openDatabaseAsync(DB_NAME);
   }
   return dbPromise;
+}
+
+interface NotificationRow {
+  id: string;
+  title: string;
+  body: string;
+  data_json: string;
+  timestamp: number;
+  is_read: number;
 }
 
 interface ContactRow {
@@ -127,10 +136,28 @@ function mapReminder(row: ReminderRow): CallbackReminder {
   };
 }
 
+function mapNotification(row: NotificationRow): AppNotification {
+  let parsedData: Record<string, any> = {};
+  try {
+    parsedData = row.data_json ? JSON.parse(row.data_json) : {};
+  } catch {
+    parsedData = {};
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    data: parsedData,
+    timestamp: row.timestamp,
+    isRead: row.is_read === 1,
+  };
+}
+
 export async function initDatabase(): Promise<{
   contacts: Contact[];
   callLogs: CallLog[];
   reminders: CallbackReminder[];
+  notifications: AppNotification[];
 }> {
   try {
     const db = await getDatabase();
@@ -182,6 +209,14 @@ export async function initDatabase(): Promise<{
         created_at INTEGER NOT NULL,
         call_log_id TEXT
       );
+      CREATE TABLE IF NOT EXISTS app_notifications (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        timestamp INTEGER NOT NULL,
+        is_read INTEGER NOT NULL DEFAULT 0
+      );
       CREATE TABLE IF NOT EXISTS app_preferences (
         key TEXT PRIMARY KEY NOT NULL,
         value TEXT NOT NULL
@@ -224,16 +259,18 @@ export async function initDatabase(): Promise<{
       // Ignore if clean
     }
 
-    const [contactRows, callRows, reminderRows] = await Promise.all([
+    const [contactRows, callRows, reminderRows, notificationRows] = await Promise.all([
       db.getAllAsync<ContactRow>('SELECT * FROM contacts ORDER BY updated_at DESC'),
       db.getAllAsync<CallLogRow>('SELECT * FROM call_logs ORDER BY timestamp DESC'),
       db.getAllAsync<ReminderRow>('SELECT * FROM reminders ORDER BY due_at ASC'),
+      db.getAllAsync<NotificationRow>('SELECT * FROM app_notifications ORDER BY timestamp DESC'),
     ]);
 
     return {
       contacts: contactRows.map(mapContact),
       callLogs: callRows.map(mapCallLog),
       reminders: reminderRows.map(mapReminder),
+      notifications: notificationRows.map(mapNotification),
     };
   } catch (error) {
     console.warn('[LeadCare SQLite] Falling back to seeded in-memory data:', error);
@@ -241,6 +278,7 @@ export async function initDatabase(): Promise<{
       contacts: SEED_CONTACTS,
       callLogs: SEED_CALL_LOGS,
       reminders: SEED_REMINDERS,
+      notifications: [],
     };
   }
 }
@@ -396,6 +434,24 @@ export async function persistRemindersCompletionByPhone(
   }
 }
 
+export async function persistCallLogsReminderCompletedByPhone(
+  phone: string,
+  completed: boolean,
+): Promise<void> {
+  try {
+    const clean = phone.replace(/\D/g, '');
+    if (!clean || clean.length < 7) return; // Strict guard: never perform wildcard updates on short/blank numbers
+    const suffix = clean.length > 10 ? clean.slice(-10) : clean;
+    const db = await getDatabase();
+    await db.runAsync(
+      'UPDATE call_logs SET reminder_completed = ? WHERE phone = ? OR phone LIKE ?',
+      [completed ? 1 : 0, phone, `%${suffix}`],
+    );
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistCallLogsReminderCompletedByPhone skipped:', error);
+  }
+}
+
 export async function loadThemePreferences(): Promise<{
   themeName?: string;
   colorScheme?: 'light' | 'dark' | 'system';
@@ -436,5 +492,64 @@ export async function saveThemePreference(
     );
   } catch (error) {
     console.warn('[LeadCare SQLite] saveThemePreference skipped:', error);
+  }
+}
+
+export async function persistNotification(notif: AppNotification): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync(
+      `INSERT OR REPLACE INTO app_notifications (id, title, body, data_json, timestamp, is_read)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        notif.id,
+        notif.title,
+        notif.body,
+        JSON.stringify(notif.data || {}),
+        notif.timestamp,
+        notif.isRead ? 1 : 0,
+      ],
+    );
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistNotification skipped:', error);
+  }
+}
+
+export async function persistNotificationRead(id: string, isRead: boolean): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE app_notifications SET is_read = ? WHERE id = ?', [
+      isRead ? 1 : 0,
+      id,
+    ]);
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistNotificationRead skipped:', error);
+  }
+}
+
+export async function persistAllNotificationsRead(): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('UPDATE app_notifications SET is_read = 1');
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistAllNotificationsRead skipped:', error);
+  }
+}
+
+export async function persistClearAllNotifications(): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM app_notifications');
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistClearAllNotifications skipped:', error);
+  }
+}
+
+export async function persistDeleteNotification(id: string): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM app_notifications WHERE id = ?', [id]);
+  } catch (error) {
+    console.warn('[LeadCare SQLite] persistDeleteNotification skipped:', error);
   }
 }

@@ -30,6 +30,7 @@ import { ensureNotificationChannel } from '../src/shared/services/notifications'
 import { usePermissionsGuard } from '../src/features/permissions/usePermissionsGuard';
 import { PermissionsGuardModal } from '../src/features/permissions/PermissionsGuardModal';
 import { DispositionModal } from '../src/shared/components/DispositionModal';
+import { NotificationsModal } from '../src/shared/components/NotificationsModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -43,6 +44,7 @@ function RootLayoutContent() {
   const syncDeviceCallLogs = useCrmStore((s) => s.syncDeviceCallLogs);
   const handleNativeCallStarted = useCrmStore((s) => s.handleNativeCallStarted);
   const handleNativeCallEnded = useCrmStore((s) => s.handleNativeCallEnded);
+  const addNotification = useCrmStore((s) => s.addNotification);
 
   const {
     items: permissionItems,
@@ -67,11 +69,18 @@ function RootLayoutContent() {
       if (prefs.colorScheme) setColorScheme(prefs.colorScheme);
       // Automatically import contacts from device if permission is granted
       void useCrmStore.getState().importDeviceContacts();
+
+      // Check if opened after a call ended while app was killed / closed
+      const pendingCall = CallManager.getPendingCallEnded();
+      if (pendingCall && pendingCall.phoneNumber) {
+        CallManager.clearPendingCallEnded();
+        handleNativeCallEnded(pendingCall);
+      }
     });
     return () => {
       active = false;
     };
-  }, [hydrate, setTheme, setColorScheme]);
+  }, [hydrate, setTheme, setColorScheme, handleNativeCallEnded]);
 
   // Wire native Android TelephonyCallback + Recording events -> DispositionModal
   useEffect(() => {
@@ -87,6 +96,13 @@ function RootLayoutContent() {
       if (state === 'active') {
         void syncDeviceCallLogs(50);
         void useCrmStore.getState().importDeviceContacts();
+
+        // Check if resumed from a phone call that cut
+        const pendingCall = CallManager.getPendingCallEnded();
+        if (pendingCall && pendingCall.phoneNumber) {
+          CallManager.clearPendingCallEnded();
+          handleNativeCallEnded(pendingCall);
+        }
       }
     });
 
@@ -97,14 +113,42 @@ function RootLayoutContent() {
     };
   }, [handleNativeCallStarted, handleNativeCallEnded, syncDeviceCallLogs]);
 
-  // Wire callback notification deep-linking to Contact Detail
+  // Wire callback notification deep-linking to Contact Detail & persist to DB
   const lastNotificationResponse = Notifications.useLastNotificationResponse();
 
   useEffect(() => {
+    const handleSaveNotification = (notif: Notifications.Notification, isRead = false) => {
+      const content = notif.request.content;
+      const notifId =
+        notif.request.identifier ||
+        `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const title = content.title || 'LeadCare Notification';
+      const body = content.body || '';
+      const data = (content.data as Record<string, any>) || {};
+      const timestamp = notif.date ? new Date(notif.date).getTime() : Date.now();
+
+      addNotification({
+        id: notifId,
+        title,
+        body,
+        data,
+        timestamp,
+        isRead,
+      });
+    };
+
+    // When an Expo notification is received while app is active/foreground
+    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+      handleSaveNotification(notification, false);
+    });
+
     const navigateFromResponse = (
       response: Notifications.NotificationResponse | null | undefined,
     ) => {
-      const data = response?.notification.request.content.data as
+      if (!response) return;
+      handleSaveNotification(response.notification, true);
+
+      const data = response.notification.request.content.data as
         | { contactId?: string; phone?: string; contactName?: string }
         | undefined;
       if (!data?.phone && !data?.contactId) return;
@@ -129,8 +173,18 @@ function RootLayoutContent() {
       },
     );
 
-    return () => responseSub.remove();
-  }, [lastNotificationResponse, router]);
+    // Also fetch any currently presented notifications in the tray to sync them to DB
+    void Notifications.getPresentedNotificationsAsync().then((presented) => {
+      for (const p of presented) {
+        handleSaveNotification(p, false);
+      }
+    });
+
+    return () => {
+      receivedSub.remove();
+      responseSub.remove();
+    };
+  }, [lastNotificationResponse, router, addNotification]);
 
   const showOnboardingModal =
     Platform.OS === 'android' &&
@@ -167,6 +221,9 @@ function RootLayoutContent() {
 
       {/* Global Post-Call Disposition Bottom Sheet */}
       <DispositionModal />
+
+      {/* Global Notifications Modal */}
+      <NotificationsModal />
     </>
   );
 }
