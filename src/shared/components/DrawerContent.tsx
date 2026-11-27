@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DrawerContentComponentProps } from 'expo-router/drawer';
 import { usePathname, useRouter } from 'expo-router';
@@ -8,13 +8,13 @@ import {
   Grid,
   Headphones,
   LayoutDashboard,
-  Moon,
   Phone,
   RefreshCw,
   Settings,
   Users,
 } from 'lucide-react-native';
 import { useCrmStore } from '../store/useCrmStore';
+import { ThemeSwitcherList } from './ThemeSwitcherList';
 import { getGutters, getTypography, RADII } from '../theme';
 
 type DrawerRouteItem = {
@@ -26,7 +26,7 @@ type DrawerRouteItem = {
 
 export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProps) {
   const r = useResponsive();
-  const { theme, colorScheme, toggleColorScheme } = useTheme();
+  const { theme } = useTheme();
   const colors = theme.colors;
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
@@ -61,13 +61,10 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
           flex: 1,
           backgroundColor: colors.surface,
         },
-        container: {
-          flex: 1,
+        scrollContent: {
           padding: gutters.lg,
-          justifyContent: 'space-between',
-        },
-        topSection: {
           gap: gutters.xl,
+          paddingBottom: gutters.xl,
         },
         brandCard: {
           backgroundColor: colors.surfaceDim,
@@ -131,7 +128,7 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
           gap: gutters.xs,
         },
         navItem: {
-          minHeight: 48,
+          minHeight: 46,
           paddingHorizontal: gutters.md,
           borderRadius: RADII.md,
           flexDirection: 'row',
@@ -159,22 +156,9 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
           color: colors.onSurfaceVariant,
           fontVariant: ['tabular-nums'],
         },
-        footerCard: {
-          borderTopWidth: 1,
-          borderTopColor: colors.outlineVariant,
-          paddingTop: gutters.md,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        },
-        footerLeft: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: gutters.sm,
-        },
-        footerText: {
-          ...typo.labelMd,
-          color: colors.onSurface,
+        divider: {
+          height: 1,
+          backgroundColor: colors.outlineVariant,
         },
       }),
     [colors, gutters, typo],
@@ -182,100 +166,94 @@ export function VeloCallDrawerContent({ navigation }: DrawerContentComponentProp
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <View style={styles.container}>
-        <View style={styles.topSection}>
-          <View style={styles.brandCard}>
-            <View style={styles.brandRow}>
-              <View style={styles.logoBadge}>
-                <Headphones size={18} color={colors.onPrimary} />
-              </View>
-              <View>
-                <Text style={styles.brandName}>VeloCall</Text>
-                <Text style={styles.brandSub}>Sales Team · Shift Active</Text>
-              </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.brandCard}>
+          <View style={styles.brandRow}>
+            <View style={styles.logoBadge}>
+              <Headphones size={18} color={colors.onPrimary} />
             </View>
-
-            <View style={styles.statusRow}>
-              <View style={styles.syncPill}>
-                <RefreshCw size={12} color={colors.onSuccessContainer} />
-                <Text style={styles.syncText}>CRM Synced</Text>
-              </View>
-              <View style={styles.duePill}>
-                <Text style={styles.dueText}>{remindersCount} callbacks due</Text>
-              </View>
+            <View>
+              <Text style={styles.brandName}>VeloCall</Text>
+              <Text style={styles.brandSub}>Sales Team · Shift Active</Text>
             </View>
           </View>
 
-          <View style={styles.navList}>
-            {items.map(({ label, href, Icon, badge }) => {
-              const active = isActive(href);
-              return (
-                <Pressable
-                  key={href}
-                  onPress={() => handleNavigate(href)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[
-                    styles.navItem,
-                    active && { backgroundColor: colors.primaryContainer },
-                  ]}
-                >
-                  <View style={styles.navLeft}>
-                    <Icon
-                      size={20}
-                      color={
-                        active ? colors.onPrimaryContainer : colors.onSurfaceVariant
-                      }
-                    />
+          <View style={styles.statusRow}>
+            <View style={styles.syncPill}>
+              <RefreshCw size={12} color={colors.onSuccessContainer} />
+              <Text style={styles.syncText}>CRM Synced</Text>
+            </View>
+            <View style={styles.duePill}>
+              <Text style={styles.dueText}>{remindersCount} callbacks due</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.navList}>
+          {items.map(({ label, href, Icon, badge }) => {
+            const active = isActive(href);
+            return (
+              <Pressable
+                key={href}
+                onPress={() => handleNavigate(href)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.navItem,
+                  active && { backgroundColor: colors.primaryContainer },
+                ]}
+              >
+                <View style={styles.navLeft}>
+                  <Icon
+                    size={20}
+                    color={
+                      active ? colors.onPrimaryContainer : colors.onSurfaceVariant
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.navLabel,
+                      {
+                        color: active
+                          ? colors.onPrimaryContainer
+                          : colors.onSurface,
+                      },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+
+                {typeof badge === 'number' ? (
+                  <View
+                    style={[
+                      styles.badgePill,
+                      active && { backgroundColor: colors.surface },
+                    ]}
+                  >
                     <Text
                       style={[
-                        styles.navLabel,
-                        {
-                          color: active
-                            ? colors.onPrimaryContainer
-                            : colors.onSurface,
-                        },
+                        styles.badgeText,
+                        active && { color: colors.onPrimaryContainer },
                       ]}
                     >
-                      {label}
+                      {badge}
                     </Text>
                   </View>
-
-                  {typeof badge === 'number' ? (
-                    <View
-                      style={[
-                        styles.badgePill,
-                        active && { backgroundColor: colors.surface },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.badgeText,
-                          active && { color: colors.onPrimaryContainer },
-                        ]}
-                      >
-                        {badge}
-                      </Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
 
-        <View style={styles.footerCard}>
-          <View style={styles.footerLeft}>
-            <Moon size={18} color={colors.onSurfaceVariant} />
-            <Text style={styles.footerText}>Dark Mode</Text>
-          </View>
-          <Switch
-            value={colorScheme === 'dark'}
-            onValueChange={toggleColorScheme}
-            trackColor={{ false: colors.outlineVariant, true: colors.primary }}
-          />
-        </View>
-      </View>
+        <View style={styles.divider} />
+
+        {/* Quick Theme Switcher List */}
+        <ThemeSwitcherList compact />
+      </ScrollView>
     </SafeAreaView>
   );
 }

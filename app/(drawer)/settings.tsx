@@ -1,15 +1,16 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useResponsive, useTheme } from 'react-native-fluid-styles';
 import { AppHeader } from '../../src/shared/components/AppHeader';
+import { ThemeSwitcherList } from '../../src/shared/components/ThemeSwitcherList';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../src/shared/theme';
 
 export default function SettingsRoute() {
   const r = useResponsive();
   const router = useRouter();
-  const { theme, colorScheme, toggleColorScheme } = useTheme();
+  const { theme } = useTheme();
   const colors = theme.colors;
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
@@ -21,14 +22,14 @@ export default function SettingsRoute() {
           flex: 1,
           backgroundColor: colors.surfaceDim,
         },
-        container: {
-          flex: 1,
+        scrollContent: {
           padding: gutters.pageMargin,
           paddingVertical: gutters.lg,
-          maxWidth: 640,
+          maxWidth: 680,
           width: '100%',
           alignSelf: 'center',
-          gap: gutters.lg,
+          gap: gutters.xl,
+          paddingBottom: 40,
         },
         title: {
           ...typo.headlineMd,
@@ -40,10 +41,7 @@ export default function SettingsRoute() {
           borderColor: colors.outlineVariant,
           borderRadius: RADII.md,
           padding: gutters.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: gutters.md,
+          gap: gutters.xs,
           ...SHADOWS.sm,
         },
         cardTitle: {
@@ -53,7 +51,6 @@ export default function SettingsRoute() {
         cardSub: {
           ...typo.bodySm,
           color: colors.onSurfaceVariant,
-          marginTop: 2,
         },
       }),
     [colors, gutters, typo],
@@ -72,32 +69,21 @@ export default function SettingsRoute() {
         />
       ) : null}
 
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {r.isTablet ? <Text style={styles.title}>Workspace Settings</Text> : null}
 
-        <View style={styles.card}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>Dark Mode</Text>
-            <Text style={styles.cardSub}>
-              Toggle VeloCall light and dark surface theme
-            </Text>
-          </View>
-          <Switch
-            value={colorScheme === 'dark'}
-            onValueChange={toggleColorScheme}
-            trackColor={{ false: colors.outlineVariant, true: colors.primary }}
-          />
-        </View>
+        <ThemeSwitcherList />
 
         <View style={styles.card}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>Auto Call Recording</Text>
-            <Text style={styles.cardSub}>
-              Phase 1 mock recorder active · Native Android telecom bridge queued for Phase 2
-            </Text>
-          </View>
+          <Text style={styles.cardTitle}>Auto Call Recording</Text>
+          <Text style={styles.cardSub}>
+            Phase 1 mock recorder active · Native Android telecom bridge queued for Phase 2
+          </Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

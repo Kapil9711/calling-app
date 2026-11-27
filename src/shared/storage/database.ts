@@ -170,6 +170,10 @@ export async function initDatabase(): Promise<{
         completed INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS app_preferences (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      );
     `);
 
     const countRow = await db.getFirstAsync<{ count: number }>(
@@ -306,5 +310,48 @@ export async function persistReminderCompleted(id: string): Promise<void> {
     await db.runAsync('UPDATE reminders SET completed = 1 WHERE id = ?', [id]);
   } catch (error) {
     console.warn('[VeloCall SQLite] persistReminderCompleted skipped:', error);
+  }
+}
+
+export async function loadThemePreferences(): Promise<{
+  themeName?: string;
+  colorScheme?: 'light' | 'dark' | 'system';
+}> {
+  try {
+    const db = await getDatabase();
+    await db.execAsync(
+      'CREATE TABLE IF NOT EXISTS app_preferences (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)',
+    );
+    const rows = await db.getAllAsync<{ key: string; value: string }>(
+      "SELECT key, value FROM app_preferences WHERE key IN ('theme_name', 'color_scheme')",
+    );
+    const prefs: { themeName?: string; colorScheme?: 'light' | 'dark' | 'system' } = {};
+    for (const row of rows) {
+      if (row.key === 'theme_name') prefs.themeName = row.value;
+      if (
+        row.key === 'color_scheme' &&
+        (row.value === 'light' || row.value === 'dark' || row.value === 'system')
+      ) {
+        prefs.colorScheme = row.value;
+      }
+    }
+    return prefs;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveThemePreference(
+  key: 'theme_name' | 'color_scheme',
+  value: string,
+): Promise<void> {
+  try {
+    const db = await getDatabase();
+    await db.runAsync(
+      'INSERT OR REPLACE INTO app_preferences (key, value) VALUES (?, ?)',
+      [key, value],
+    );
+  } catch (error) {
+    console.warn('[VeloCall SQLite] saveThemePreference skipped:', error);
   }
 }

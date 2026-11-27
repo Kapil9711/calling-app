@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Slot, usePathname, useRouter } from 'expo-router';
 import { TopTabs, type MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
@@ -14,6 +14,7 @@ import {
   Settings,
   Users,
 } from 'lucide-react-native';
+import { ThemeSwitcherList } from '../../../src/shared/components/ThemeSwitcherList';
 import { getGutters, getTypography, RADII, SHADOWS } from '../../../src/shared/theme';
 
 function VeloCallSwipeableTabBar({
@@ -178,7 +179,7 @@ type TabletNavPath = '/' | '/calls' | '/dialer' | '/contacts' | 'settings';
 
 function TabletRouterShell() {
   const r = useResponsive();
-  const { theme, colorScheme, toggleColorScheme } = useTheme();
+  const { theme } = useTheme();
   const colors = theme.colors;
   const typo = useMemo(() => getTypography(r), [r]);
   const gutters = useMemo(() => getGutters(r), [r]);
@@ -427,21 +428,12 @@ function TabletRouterShell() {
 
         <View style={styles.contentPane}>
           {showTabletSettings ? (
-            <View style={styles.settingsContainer}>
+            <ScrollView
+              contentContainerStyle={styles.settingsContainer}
+              showsVerticalScrollIndicator={false}
+            >
               <Text style={styles.settingsTitle}>Workspace Settings</Text>
-              <View style={styles.settingsCard}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.settingsCardTitle}>Dark Mode</Text>
-                  <Text style={styles.settingsCardSub}>
-                    Toggle VeloCall light and dark surface theme
-                  </Text>
-                </View>
-                <Switch
-                  value={colorScheme === 'dark'}
-                  onValueChange={toggleColorScheme}
-                  trackColor={{ false: colors.outlineVariant, true: colors.primary }}
-                />
-              </View>
+              <ThemeSwitcherList />
               <View style={styles.settingsCard}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.settingsCardTitle}>Auto Call Recording</Text>
@@ -450,7 +442,7 @@ function TabletRouterShell() {
                   </Text>
                 </View>
               </View>
-            </View>
+            </ScrollView>
           ) : (
             <Slot />
           )}

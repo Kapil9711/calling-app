@@ -2,10 +2,9 @@ import { Platform, ViewStyle, TextStyle } from 'react-native';
 import { createThemePair, ResponsiveAPI, ThemeDefinition } from 'react-native-fluid-styles';
 
 /**
- * VeloCall Design System — Light & Dark Theme Pair
- * Extracted verbatim from ./designs/velocall_design_system.md and HTML mockups.
+ * Shared semantic status & active-call colors across all VeloCall themes.
  */
-export const VELOCALL_PALETTE = {
+const SHARED_SEMANTIC_COLORS = {
   vibrantViolet: '#7C3AED',
   softLavender: '#F3E8FF',
   success: '#059669',
@@ -16,10 +15,121 @@ export const VELOCALL_PALETTE = {
   onWarning: '#111827',
   warningContainer: '#FEF3C7',
   onWarningContainer: '#78350F',
-  error: '#DC2626',
+  danger: '#DC2626',
   onError: '#FFFFFF',
   errorContainer: '#FEE2E2',
   onErrorContainer: '#991B1B',
+  // Dedicated Active Call surface tokens (always dark-mode per 05-active-call)
+  activeCallBg: '#111827',
+  activeCallSurfaceLow: '#1F2937',
+  activeCallSurface: '#374151',
+  activeCallBorder: '#374151',
+  activeCallText: '#F9FAFB',
+  activeCallTextMuted: '#9CA3AF',
+  activeCallPrimary: '#A476FF',
+  activeCallPrimaryContainer: '#3F008E',
+  activeCallOnPrimaryContainer: '#F3E8FF',
+  activeCallSecondary: '#342E3E',
+  activeCallOnSecondary: '#E9DEF5',
+};
+
+interface ModePaletteInput {
+  primary: string;
+  onPrimary: string;
+  primaryContainer: string;
+  onPrimaryContainer: string;
+  secondary: string;
+  onSecondary: string;
+  surface: string;
+  surfaceDim: string;
+  surfaceContainerLow: string;
+  surfaceContainer: string;
+  surfaceContainerHigh: string;
+  onSurface: string;
+  onSurfaceVariant: string;
+  outline: string;
+  outlineVariant: string;
+}
+
+function buildVeloThemePair(
+  name: string,
+  light: ModePaletteInput,
+  dark: ModePaletteInput,
+): [ThemeDefinition, ThemeDefinition] {
+  const [lightDef, darkDef] = createThemePair({
+    name,
+    fontFamily: 'InstrumentSans_400Regular',
+    shared: SHARED_SEMANTIC_COLORS,
+    light: {
+      primary: light.primary,
+      onPrimary: light.onPrimary,
+      primaryContainer: light.primaryContainer,
+      onPrimaryContainer: light.onPrimaryContainer,
+      secondary: light.secondary,
+      onSecondary: light.onSecondary,
+      accent: light.primary,
+      background: light.surfaceDim,
+      surface: light.surface,
+      surfaceDim: light.surfaceDim,
+      surfaceContainerLow: light.surfaceContainerLow,
+      surfaceContainer: light.surfaceContainer,
+      surfaceContainerHigh: light.surfaceContainerHigh,
+      text: light.onSurface,
+      textMuted: light.onSurfaceVariant,
+      onSurface: light.onSurface,
+      onSurfaceVariant: light.onSurfaceVariant,
+      border: light.outlineVariant,
+      outline: light.outline,
+      outlineVariant: light.outlineVariant,
+    },
+    dark: {
+      primary: dark.primary,
+      onPrimary: dark.onPrimary,
+      primaryContainer: dark.primaryContainer,
+      onPrimaryContainer: dark.onPrimaryContainer,
+      secondary: dark.secondary,
+      onSecondary: dark.onSecondary,
+      accent: dark.primary,
+      background: dark.surfaceDim,
+      surface: dark.surface,
+      surfaceDim: dark.surfaceDim,
+      surfaceContainerLow: dark.surfaceContainerLow,
+      surfaceContainer: dark.surfaceContainer,
+      surfaceContainerHigh: dark.surfaceContainerHigh,
+      text: dark.onSurface,
+      textMuted: dark.onSurfaceVariant,
+      onSurface: dark.onSurface,
+      onSurfaceVariant: dark.onSurfaceVariant,
+      border: dark.outlineVariant,
+      outline: dark.outline,
+      outlineVariant: dark.outlineVariant,
+    },
+    styleOverrides: ({ colors, tokens }) => ({
+      Card: {
+        backgroundColor: colors.surface,
+        borderColor: colors.outlineVariant,
+        borderWidth: 1,
+        borderRadius: 12,
+        padding: tokens.padding.lg,
+      },
+      ButtonPrimary: {
+        backgroundColor: colors.primary,
+        borderRadius: 12,
+      },
+      TextInput: {
+        backgroundColor: colors.surface,
+        borderColor: colors.outlineVariant,
+        borderWidth: 1,
+        borderRadius: 12,
+        color: colors.onSurface,
+      },
+    }),
+  });
+
+  return [lightDef as ThemeDefinition, darkDef as ThemeDefinition];
+}
+
+export const VELOCALL_PALETTE = {
   light: {
     primary: '#7C3AED',
     onPrimary: '#FFFFFF',
@@ -56,106 +166,194 @@ export const VELOCALL_PALETTE = {
   },
 };
 
-export const [veloLightTheme, veloDarkTheme] = createThemePair({
-  name: 'velocall',
-  fontFamily: 'InstrumentSans_400Regular',
-  shared: {
-    vibrantViolet: VELOCALL_PALETTE.vibrantViolet,
-    softLavender: VELOCALL_PALETTE.softLavender,
-    success: VELOCALL_PALETTE.success,
-    onSuccess: VELOCALL_PALETTE.onSuccess,
-    successContainer: VELOCALL_PALETTE.successContainer,
-    onSuccessContainer: VELOCALL_PALETTE.onSuccessContainer,
-    warning: VELOCALL_PALETTE.warning,
-    onWarning: VELOCALL_PALETTE.onWarning,
-    warningContainer: VELOCALL_PALETTE.warningContainer,
-    onWarningContainer: VELOCALL_PALETTE.onWarningContainer,
-    danger: VELOCALL_PALETTE.error,
-    onError: VELOCALL_PALETTE.onError,
-    errorContainer: VELOCALL_PALETTE.errorContainer,
-    onErrorContainer: VELOCALL_PALETTE.onErrorContainer,
-    // Dedicated Active Call surface tokens (always dark-mode per 05-active-call)
-    activeCallBg: VELOCALL_PALETTE.dark.surface,
-    activeCallSurfaceLow: VELOCALL_PALETTE.dark.surfaceContainerLow,
-    activeCallSurface: VELOCALL_PALETTE.dark.surfaceContainer,
-    activeCallBorder: VELOCALL_PALETTE.dark.outlineVariant,
-    activeCallText: VELOCALL_PALETTE.dark.onSurface,
-    activeCallTextMuted: VELOCALL_PALETTE.dark.onSurfaceVariant,
-    activeCallPrimary: VELOCALL_PALETTE.dark.primary,
-    activeCallPrimaryContainer: VELOCALL_PALETTE.dark.primaryContainer,
-    activeCallOnPrimaryContainer: VELOCALL_PALETTE.dark.onPrimaryContainer,
-    activeCallSecondary: VELOCALL_PALETTE.dark.secondary,
-    activeCallOnSecondary: VELOCALL_PALETTE.dark.onSecondary,
-  },
+export const SKY_MIST_PALETTE = {
   light: {
-    primary: VELOCALL_PALETTE.light.primary,
-    onPrimary: VELOCALL_PALETTE.light.onPrimary,
-    primaryContainer: VELOCALL_PALETTE.light.primaryContainer,
-    onPrimaryContainer: VELOCALL_PALETTE.light.onPrimaryContainer,
-    secondary: VELOCALL_PALETTE.light.secondary,
-    onSecondary: VELOCALL_PALETTE.light.onSecondary,
-    accent: VELOCALL_PALETTE.vibrantViolet,
-    background: VELOCALL_PALETTE.light.surfaceDim,
-    surface: VELOCALL_PALETTE.light.surface,
-    surfaceDim: VELOCALL_PALETTE.light.surfaceDim,
-    surfaceContainerLow: VELOCALL_PALETTE.light.surfaceContainerLow,
-    surfaceContainer: VELOCALL_PALETTE.light.surfaceContainer,
-    surfaceContainerHigh: VELOCALL_PALETTE.light.surfaceContainerHigh,
-    text: VELOCALL_PALETTE.light.onSurface,
-    textMuted: VELOCALL_PALETTE.light.onSurfaceVariant,
-    onSurface: VELOCALL_PALETTE.light.onSurface,
-    onSurfaceVariant: VELOCALL_PALETTE.light.onSurfaceVariant,
-    border: VELOCALL_PALETTE.light.outlineVariant,
-    outline: VELOCALL_PALETTE.light.outline,
-    outlineVariant: VELOCALL_PALETTE.light.outlineVariant,
+    primary: '#0284C7',
+    onPrimary: '#FFFFFF',
+    primaryContainer: '#E0F2FE',
+    onPrimaryContainer: '#075985',
+    secondary: '#E0F2FE',
+    onSecondary: '#075985',
+    surface: '#FFFFFF',
+    surfaceDim: '#F0F9FF',
+    surfaceContainerLow: '#F0F9FF',
+    surfaceContainer: '#E0F2FE',
+    surfaceContainerHigh: '#BAE6FD',
+    onSurface: '#0C4A6E',
+    onSurfaceVariant: '#475569',
+    outline: '#64748B',
+    outlineVariant: '#BAE6FD',
   },
   dark: {
-    primary: VELOCALL_PALETTE.dark.primary,
-    onPrimary: VELOCALL_PALETTE.dark.onPrimary,
-    primaryContainer: VELOCALL_PALETTE.dark.primaryContainer,
-    onPrimaryContainer: VELOCALL_PALETTE.dark.onPrimaryContainer,
-    secondary: VELOCALL_PALETTE.dark.secondary,
-    onSecondary: VELOCALL_PALETTE.dark.onSecondary,
-    accent: VELOCALL_PALETTE.dark.primary,
-    background: VELOCALL_PALETTE.dark.surfaceDim,
-    surface: VELOCALL_PALETTE.dark.surface,
-    surfaceDim: VELOCALL_PALETTE.dark.surfaceDim,
-    surfaceContainerLow: VELOCALL_PALETTE.dark.surfaceContainerLow,
-    surfaceContainer: VELOCALL_PALETTE.dark.surfaceContainer,
-    surfaceContainerHigh: VELOCALL_PALETTE.dark.surfaceContainerHigh,
-    text: VELOCALL_PALETTE.dark.onSurface,
-    textMuted: VELOCALL_PALETTE.dark.onSurfaceVariant,
-    onSurface: VELOCALL_PALETTE.dark.onSurface,
-    onSurfaceVariant: VELOCALL_PALETTE.dark.onSurfaceVariant,
-    border: VELOCALL_PALETTE.dark.outlineVariant,
-    outline: VELOCALL_PALETTE.dark.outline,
-    outlineVariant: VELOCALL_PALETTE.dark.outlineVariant,
+    primary: '#38BDF8',
+    onPrimary: '#082F49',
+    primaryContainer: '#075985',
+    onPrimaryContainer: '#E0F2FE',
+    secondary: '#0C4A6E',
+    onSecondary: '#BAE6FD',
+    surface: '#0C2336',
+    surfaceDim: '#071726',
+    surfaceContainerLow: '#0F2D44',
+    surfaceContainer: '#163A56',
+    surfaceContainerHigh: '#1E4A6D',
+    onSurface: '#F0F9FF',
+    onSurfaceVariant: '#94A3B8',
+    outline: '#7DD3FC',
+    outlineVariant: '#1E4A6D',
   },
-  styleOverrides: ({ colors, tokens }) => ({
-    Card: {
-      backgroundColor: colors.surface,
-      borderColor: colors.outlineVariant,
-      borderWidth: 1,
-      borderRadius: 12,
-      padding: tokens.padding.lg,
-    },
-    ButtonPrimary: {
-      backgroundColor: colors.primary,
-      borderRadius: 12,
-    },
-    TextInput: {
-      backgroundColor: colors.surface,
-      borderColor: colors.outlineVariant,
-      borderWidth: 1,
-      borderRadius: 12,
-      color: colors.onSurface,
-    },
-  }),
-});
+};
+
+export const EMERALD_MINT_PALETTE = {
+  light: {
+    primary: '#059669',
+    onPrimary: '#FFFFFF',
+    primaryContainer: '#D1FAE5',
+    onPrimaryContainer: '#065F46',
+    secondary: '#D1FAE5',
+    onSecondary: '#065F46',
+    surface: '#FFFFFF',
+    surfaceDim: '#F3FAF7',
+    surfaceContainerLow: '#F3FAF7',
+    surfaceContainer: '#E6F7F0',
+    surfaceContainerHigh: '#A7F3D0',
+    onSurface: '#064E3B',
+    onSurfaceVariant: '#4B5563',
+    outline: '#6B7280',
+    outlineVariant: '#D1FAE5',
+  },
+  dark: {
+    primary: '#34D399',
+    onPrimary: '#022C22',
+    primaryContainer: '#065F46',
+    onPrimaryContainer: '#D1FAE5',
+    secondary: '#064E3B',
+    onSecondary: '#A7F3D0',
+    surface: '#0B241D',
+    surfaceDim: '#061712',
+    surfaceContainerLow: '#113027',
+    surfaceContainer: '#164034',
+    surfaceContainerHigh: '#1F5445',
+    onSurface: '#ECFDF5',
+    onSurfaceVariant: '#9CA3AF',
+    outline: '#6EE7B7',
+    outlineVariant: '#1F5445',
+  },
+};
+
+export const ROSE_QUARTZ_PALETTE = {
+  light: {
+    primary: '#E11D48',
+    onPrimary: '#FFFFFF',
+    primaryContainer: '#FFE4E6',
+    onPrimaryContainer: '#9F1239',
+    secondary: '#FFE4E6',
+    onSecondary: '#9F1239',
+    surface: '#FFFFFF',
+    surfaceDim: '#FFF5F6',
+    surfaceContainerLow: '#FFF5F6',
+    surfaceContainer: '#FFE4E6',
+    surfaceContainerHigh: '#FECDD3',
+    onSurface: '#1F2937',
+    onSurfaceVariant: '#6B7280',
+    outline: '#6B7280',
+    outlineVariant: '#FECDD3',
+  },
+  dark: {
+    primary: '#FB7185',
+    onPrimary: '#4C0519',
+    primaryContainer: '#881337',
+    onPrimaryContainer: '#FFE4E6',
+    secondary: '#4C0519',
+    onSecondary: '#FECDD3',
+    surface: '#1F1117',
+    surfaceDim: '#14090E',
+    surfaceContainerLow: '#2B161F',
+    surfaceContainer: '#3B1E2B',
+    surfaceContainerHigh: '#4D2638',
+    onSurface: '#FFF1F2',
+    onSurfaceVariant: '#CBD5E1',
+    outline: '#FDA4AF',
+    outlineVariant: '#4D2638',
+  },
+};
+
+export const [veloLightTheme, veloDarkTheme] = buildVeloThemePair(
+  'velocall',
+  VELOCALL_PALETTE.light,
+  VELOCALL_PALETTE.dark,
+);
+
+export const [skyMistLightTheme, skyMistDarkTheme] = buildVeloThemePair(
+  'sky-mist',
+  SKY_MIST_PALETTE.light,
+  SKY_MIST_PALETTE.dark,
+);
+
+export const [emeraldMintLightTheme, emeraldMintDarkTheme] = buildVeloThemePair(
+  'emerald-mint',
+  EMERALD_MINT_PALETTE.light,
+  EMERALD_MINT_PALETTE.dark,
+);
+
+export const [roseQuartzLightTheme, roseQuartzDarkTheme] = buildVeloThemePair(
+  'rose-quartz',
+  ROSE_QUARTZ_PALETTE.light,
+  ROSE_QUARTZ_PALETTE.dark,
+);
 
 export const veloThemes: ThemeDefinition[] = [
-  veloLightTheme as ThemeDefinition,
-  veloDarkTheme as ThemeDefinition,
+  veloLightTheme,
+  veloDarkTheme,
+  skyMistLightTheme,
+  skyMistDarkTheme,
+  emeraldMintLightTheme,
+  emeraldMintDarkTheme,
+  roseQuartzLightTheme,
+  roseQuartzDarkTheme,
+];
+
+export interface ThemeCatalogItem {
+  id: 'velocall' | 'sky-mist' | 'emerald-mint' | 'rose-quartz';
+  label: string;
+  subtitle: string;
+  swatchPrimary: string;
+  swatchContainer: string;
+  swatchCanvas: string;
+}
+
+export const THEME_CATALOG: ThemeCatalogItem[] = [
+  {
+    id: 'velocall',
+    label: 'VeloCall Violet',
+    subtitle: 'Vibrant violet & crisp slate canvas',
+    swatchPrimary: VELOCALL_PALETTE.light.primary,
+    swatchContainer: VELOCALL_PALETTE.light.primaryContainer,
+    swatchCanvas: VELOCALL_PALETTE.light.surfaceDim,
+  },
+  {
+    id: 'sky-mist',
+    label: 'Sky Mist',
+    subtitle: 'Airy sky blue & cool ocean mist',
+    swatchPrimary: SKY_MIST_PALETTE.light.primary,
+    swatchContainer: SKY_MIST_PALETTE.light.primaryContainer,
+    swatchCanvas: SKY_MIST_PALETTE.light.surfaceDim,
+  },
+  {
+    id: 'emerald-mint',
+    label: 'Emerald Mint',
+    subtitle: 'Fresh emerald & calm mint tint',
+    swatchPrimary: EMERALD_MINT_PALETTE.light.primary,
+    swatchContainer: EMERALD_MINT_PALETTE.light.primaryContainer,
+    swatchCanvas: EMERALD_MINT_PALETTE.light.surfaceDim,
+  },
+  {
+    id: 'rose-quartz',
+    label: 'Rose Quartz',
+    subtitle: 'Warm rose accent & soft blush',
+    swatchPrimary: ROSE_QUARTZ_PALETTE.light.primary,
+    swatchContainer: ROSE_QUARTZ_PALETTE.light.primaryContainer,
+    swatchCanvas: ROSE_QUARTZ_PALETTE.light.surfaceDim,
+  },
 ];
 
 export const FONTS = {

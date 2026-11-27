@@ -19,17 +19,30 @@ import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from 'react-native-fluid-styles';
 import { veloThemes } from '../src/shared/theme';
 import { useCrmStore } from '../src/shared/store/useCrmStore';
+import {
+  loadThemePreferences,
+  saveThemePreference,
+} from '../src/shared/storage/database';
 import { DispositionModal } from '../src/shared/components/DispositionModal';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootLayoutContent() {
-  const { colorScheme } = useTheme();
+  const { colorScheme, setTheme, setColorScheme } = useTheme();
   const hydrate = useCrmStore((s) => s.hydrate);
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    let active = true;
+    void hydrate().then(async () => {
+      const prefs = await loadThemePreferences();
+      if (!active) return;
+      if (prefs.themeName) setTheme(prefs.themeName);
+      if (prefs.colorScheme) setColorScheme(prefs.colorScheme);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hydrate, setTheme, setColorScheme]);
 
   return (
     <>
@@ -77,6 +90,12 @@ export default function RootLayout() {
           themes={veloThemes}
           initialTheme="velocall"
           colorScheme="light"
+          onThemeChange={(name) => {
+            void saveThemePreference('theme_name', name);
+          }}
+          onColorSchemeChange={(setting) => {
+            void saveThemePreference('color_scheme', setting);
+          }}
         >
           <RootLayoutContent />
         </ThemeProvider>
