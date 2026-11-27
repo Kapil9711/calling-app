@@ -15,6 +15,7 @@ import { useCrmStore } from '../../shared/store/useCrmStore';
 import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
 import { AudioPlayerCard } from '../../shared/components/AudioPlayerCard';
 import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
+import { openWhatsApp, WhatsAppIcon } from '../../shared/utils/whatsapp';
 import { getGlassCardStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
   formatDuration,
@@ -288,6 +289,26 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
           ...typo.labelSm,
           color: colors.onPrimaryContainer,
         },
+        headerActionsRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.sm,
+        },
+        whatsAppNowBtn: {
+          minHeight: 44,
+          paddingHorizontal: gutters.lg,
+          borderRadius: RADII.full,
+          backgroundColor: '#25D366',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: gutters.xs,
+          ...SHADOWS.sm,
+        },
+        whatsAppNowText: {
+          ...typo.labelMd,
+          color: '#FFFFFF',
+          fontWeight: '700',
+        },
         callNowBtn: {
           minHeight: 44,
           paddingHorizontal: gutters.lg,
@@ -301,6 +322,17 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
         callNowText: {
           ...typo.labelMd,
           color: colors.onPrimary,
+        },
+        rowWhatsAppBtn: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 26,
+          height: 26,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(37, 211, 102, 0.16)' : '#E8F5E9',
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(37, 211, 102, 0.35)' : '#C8E6C9',
         },
         cardHeaderRow: {
           flexDirection: 'row',
@@ -499,7 +531,24 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
                     {metaTime} · {formatDuration(item.durationSeconds)}
                   </Text>
                 </View>
-                <OutcomeBadge outcome={item.outcome} surfaceInverted={isSelected} />
+                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                  <OutcomeBadge outcome={item.outcome} surfaceInverted={isSelected} />
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      openWhatsApp(item.phone);
+                    }}
+                    hitSlop={8}
+                    style={({ pressed }) => [
+                      styles.rowWhatsAppBtn,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Chat with ${item.contactName} on WhatsApp`}
+                  >
+                    <WhatsAppIcon size={14} color={isDark ? '#4ADE80' : '#25D366'} />
+                  </Pressable>
+                </View>
               </Pressable>
             );
           }}
@@ -535,19 +584,34 @@ export function TabletCallsSplitView({ onStartCall }: TabletCallsSplitViewProps)
                 </View>
               </View>
 
-              <Pressable
-                onPress={() =>
-                  onStartCall({
-                    phone: selectedCall.phone,
-                    contactId: selectedCall.contactId,
-                    contactName: selectedCall.contactName,
-                  })
-                }
-                style={styles.callNowBtn}
-              >
-                <Phone size={17} color={colors.onPrimary} fill={colors.onPrimary} />
-                <Text style={styles.callNowText}>Call Now</Text>
-              </Pressable>
+              <View style={styles.headerActionsRow}>
+                <Pressable
+                  onPress={() => openWhatsApp(selectedCall.phone)}
+                  style={({ pressed }) => [
+                    styles.whatsAppNowBtn,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Chat with ${selectedCall.contactName} on WhatsApp`}
+                >
+                  <WhatsAppIcon size={17} color="#FFFFFF" />
+                  <Text style={styles.whatsAppNowText}>WhatsApp</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() =>
+                    onStartCall({
+                      phone: selectedCall.phone,
+                      contactId: selectedCall.contactId,
+                      contactName: selectedCall.contactName,
+                    })
+                  }
+                  style={styles.callNowBtn}
+                >
+                  <Phone size={17} color={colors.onPrimary} fill={colors.onPrimary} />
+                  <Text style={styles.callNowText}>Call Now</Text>
+                </Pressable>
+              </View>
             </View>
 
             {/* Latest Recording & Notes */}

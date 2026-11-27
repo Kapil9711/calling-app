@@ -38,6 +38,7 @@ import { OutcomeBadge } from '../../shared/components/OutcomeBadge';
 import { AudioPlayerCard } from '../../shared/components/AudioPlayerCard';
 import { AmbientCanvas } from '../../shared/components/AmbientCanvas';
 import { CallManager } from '../../modules/callManager';
+import { openWhatsApp, WhatsAppIcon } from '../../shared/utils/whatsapp';
 import { getGlassCardStyle, getGutters, getTypography, RADII, SHADOWS } from '../../shared/theme';
 import {
   formatDuration,
@@ -339,6 +340,28 @@ export function CallLogsScreen({ onOpenContactDetail, onStartCall }: CallLogsScr
           alignItems: 'flex-end',
           gap: 6,
           flexShrink: 0,
+        },
+        cardActionsRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        },
+        cardWhatsAppBtn: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          borderRadius: RADII.full,
+          backgroundColor: isDark ? 'rgba(37, 211, 102, 0.16)' : '#E8F5E9',
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(37, 211, 102, 0.35)' : '#C8E6C9',
+        },
+        cardWhatsAppText: {
+          ...typo.labelSm,
+          color: isDark ? '#4ADE80' : '#1B5E20',
+          fontSize: 10,
+          fontWeight: '700',
         },
         recBadge: {
           flexDirection: 'row',
@@ -706,6 +729,22 @@ export function CallLogsScreen({ onOpenContactDetail, onStartCall }: CallLogsScr
           color: colors.onPrimary,
           fontWeight: '700',
         },
+        modalWhatsAppBtn: {
+          flex: 1,
+          minHeight: 48,
+          borderRadius: RADII.full,
+          backgroundColor: '#25D366',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: gutters.xs,
+          ...SHADOWS.sm,
+        },
+        modalWhatsAppBtnText: {
+          ...typo.labelLg,
+          color: '#FFFFFF',
+          fontWeight: '700',
+        },
         modalDoneActionBtn: {
           minHeight: 48,
           paddingHorizontal: gutters.md,
@@ -910,37 +949,56 @@ export function CallLogsScreen({ onOpenContactDetail, onStartCall }: CallLogsScr
 
               <View style={styles.cardRight}>
                 <OutcomeBadge outcome={item.outcome} />
-                {item.reminderLabel || item.outcome === 'Follow up' || item.outcome === 'Callback' ? (
-                  item.reminderCompleted ? (
-                    <Pressable
-                      onPress={(e) => {
-                        e.stopPropagation?.();
-                        toggleCallLogDone(item.id);
-                      }}
-                      hitSlop={8}
-                      style={styles.doneBadge}
-                      accessibilityRole="button"
-                      accessibilityLabel="Callback marked done. Tap to undo."
-                    >
-                      <Check size={11} color={colors.onSuccessContainer} />
-                      <Text style={styles.doneBadgeText}>Done</Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      onPress={(e) => {
-                        e.stopPropagation?.();
-                        toggleCallLogDone(item.id);
-                      }}
-                      hitSlop={8}
-                      style={styles.markDoneBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel="Mark callback done"
-                    >
-                      <Check size={11} color={colors.onPrimary} />
-                      <Text style={styles.markDoneText}>Done</Text>
-                    </Pressable>
-                  )
-                ) : null}
+                <View style={styles.cardActionsRow}>
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      openWhatsApp(item.phone);
+                    }}
+                    hitSlop={8}
+                    style={({ pressed }) => [
+                      styles.cardWhatsAppBtn,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Chat with ${item.contactName} on WhatsApp`}
+                  >
+                    <WhatsAppIcon size={12} color={isDark ? '#4ADE80' : '#25D366'} />
+                    <Text style={styles.cardWhatsAppText}>WhatsApp</Text>
+                  </Pressable>
+
+                  {item.reminderLabel || item.outcome === 'Follow up' || item.outcome === 'Callback' ? (
+                    item.reminderCompleted ? (
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          toggleCallLogDone(item.id);
+                        }}
+                        hitSlop={8}
+                        style={styles.doneBadge}
+                        accessibilityRole="button"
+                        accessibilityLabel="Callback marked done. Tap to undo."
+                      >
+                        <Check size={11} color={colors.onSuccessContainer} />
+                        <Text style={styles.doneBadgeText}>Done</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          toggleCallLogDone(item.id);
+                        }}
+                        hitSlop={8}
+                        style={styles.markDoneBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel="Mark callback done"
+                      >
+                        <Check size={11} color={colors.onPrimary} />
+                        <Text style={styles.markDoneText}>Done</Text>
+                      </Pressable>
+                    )
+                  ) : null}
+                </View>
                 {item.hasRecording ? (
                   <View style={styles.recBadge}>
                     <PlayCircle size={14} color={colors.primary} />
@@ -1206,6 +1264,19 @@ export function CallLogsScreen({ onOpenContactDetail, onStartCall }: CallLogsScr
                   >
                     <Phone size={16} color={colors.onPrimary} fill={colors.onPrimary} />
                     <Text style={styles.modalCallBtnText}>Call Back</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => openWhatsApp(selectedLog.phone)}
+                    style={({ pressed }) => [
+                      styles.modalWhatsAppBtn,
+                      pressed && { opacity: 0.9 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Chat with ${selectedLog.contactName} on WhatsApp`}
+                  >
+                    <WhatsAppIcon size={18} color="#FFFFFF" />
+                    <Text style={styles.modalWhatsAppBtnText}>WhatsApp</Text>
                   </Pressable>
 
                   <Pressable

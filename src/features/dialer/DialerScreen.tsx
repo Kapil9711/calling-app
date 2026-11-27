@@ -116,13 +116,12 @@ export function DialerScreen({
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [addContactOpen, setAddContactOpen] = useState(false);
-  const [dialpadModalVisible, setDialpadModalVisible] = useState(true);
+  const [dialpadModalVisible, setDialpadModalVisible] = useState(false);
 
   useEffect(() => {
     if (prefillPhone) {
       setDialValue(prefillPhone);
       setDebouncedDialValue(prefillPhone);
-      setDialpadModalVisible(true);
     }
   }, [prefillPhone]);
 
