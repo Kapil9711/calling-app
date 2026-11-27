@@ -138,7 +138,7 @@ class CallManagerModule : Module() {
         "CALL_PHONE" to hasPermission(ctx, Manifest.permission.CALL_PHONE),
         "READ_PHONE_STATE" to hasPermission(ctx, Manifest.permission.READ_PHONE_STATE),
         "READ_CALL_LOG" to hasPermission(ctx, Manifest.permission.READ_CALL_LOG),
-        "READ_CONTACTS" to true,
+        "READ_CONTACTS" to hasPermission(ctx, Manifest.permission.READ_CONTACTS),
         "RECORD_AUDIO" to hasPermission(ctx, Manifest.permission.RECORD_AUDIO),
         "POST_NOTIFICATIONS" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
           hasPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
@@ -265,10 +265,10 @@ class CallManagerModule : Module() {
           return@AsyncFunction
         }
       } catch (e: Exception) {
-        Log.w(TAG, "Direct contact query skipped (READ_CONTACTS not required): ${e.message}")
+        Log.w(TAG, "Direct contact query skipped: ${e.message}")
       }
 
-      // Fallback: extract unique callers from device call logs without needing contact permission
+      // Fallback: extract unique callers from device call logs
       try {
         val callLogs = queryDeviceCallLogs(ctx, (limit ?: 500).coerceIn(1, 1000))
         val seen = mutableSetOf<String>()
@@ -278,7 +278,9 @@ class CallManagerModule : Module() {
           val clean = num.replace(Regex("\\D"), "")
           if (clean.length >= 7 && !seen.contains(clean)) {
             seen.add(clean)
-            val name = (log["cachedName"] as? String)?.takeIf { it.isNotBlank() } ?: num
+            val name = (log["contactName"] as? String)?.takeIf { it.isNotBlank() }
+              ?: lookupContactName(ctx, num)
+              ?: num
             fromLogs.add(mapOf("name" to name, "phone" to num))
           }
         }
@@ -589,6 +591,7 @@ class CallManagerModule : Module() {
         val typeInt = if (typeIdx >= 0) c.getInt(typeIdx) else CallLog.Calls.OUTGOING_TYPE
         val timestamp = if (dateIdx >= 0) c.getLong(dateIdx) else 0L
         val duration = if (durIdx >= 0) c.getInt(durIdx) else 0
+        val resolvedName = (cachedName?.takeIf { it.isNotBlank() }) ?: lookupContactName(ctx, number)
 
         val direction = when (typeInt) {
           CallLog.Calls.INCOMING_TYPE -> "incoming"
@@ -604,7 +607,7 @@ class CallManagerModule : Module() {
           mapOf(
             "id" to "device-$rawId",
             "phoneNumber" to number,
-            "contactName" to cachedName,
+            "contactName" to resolvedName,
             "direction" to direction,
             "timestamp" to timestamp.toDouble(),
             "durationSeconds" to duration,
@@ -616,7 +619,28 @@ class CallManagerModule : Module() {
     return list
   }
 
+  private fun lookupContactName(ctx: Context, phoneNumber: String): String? {
+    if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) return null
+    if (phoneNumber.isBlank() || phoneNumber == "Unknown") return null
+    return try {
+      val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(phoneNumber))
+      val projection = arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME)
+      ctx.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+          val idx = cursor.getColumnIndex(ContactsContract.PhoneLookup.DISPLAY_NAME)
+          if (idx >= 0) cursor.getString(idx)?.takeIf { it.isNotBlank() } else null
+        } else null
+      }
+    } catch (e: Exception) {
+      null
+    }
+  }
+
   private fun queryDeviceContacts(ctx: Context, limit: Int): List<Map<String, Any?>> {
+    if (!hasPermission(ctx, Manifest.permission.READ_CONTACTS)) {
+      Log.w(TAG, "queryDeviceContacts: READ_CONTACTS permission not granted")
+      return emptyList()
+    }
     val list = mutableListOf<Map<String, Any?>>()
     val projection = arrayOf(
       ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
@@ -641,20 +665,20 @@ class CallManagerModule : Module() {
 
       while (c.moveToNext() && list.size < limit) {
         val rawId = if (idIdx >= 0) c.getString(idIdx) else "${list.size}"
-        val name = if (nameIdx >= 0) c.getString(nameIdx) else null
-        val number = if (numIdx >= 0) c.getString(numIdx) else null
+        val name = if (nameIdx >= 0) c.getString(nameIdx)?.trim() else null
+        val number = if (numIdx >= 0) c.getString(numIdx)?.trim() else null
 
         if (!number.isNullOrBlank()) {
-          val cleanNum = number.trim()
-          val digits = normalizeDigits(cleanNum)
+          val digits = normalizeDigits(number)
           val suffix = if (digits.length > 10) digits.takeLast(10) else digits
           if (suffix.isNotEmpty() && !seenPhones.contains(suffix)) {
             seenPhones.add(suffix)
+            val displayName = name?.takeIf { it.isNotBlank() } ?: number
             list.add(
               mapOf(
                 "id" to "device-c-$rawId-${list.size}",
-                "name" to (name?.takeIf { it.isNotBlank() } ?: cleanNum),
-                "phone" to cleanNum
+                "name" to displayName,
+                "phone" to number
               )
             )
           }

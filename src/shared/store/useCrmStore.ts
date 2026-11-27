@@ -738,7 +738,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     }
     let rawList = await CallManager.getDeviceContacts(limit);
     if (!rawList || rawList.length === 0) {
-      // Fallback: extract caller entries from call logs without needing READ_CONTACTS permission
+      // Fallback: extract caller entries from call logs
       try {
         const entries = await CallManager.getDeviceCallLogs(limit);
         rawList = entries.map((e) => ({
@@ -758,33 +758,66 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     let importedCount = 0;
     const now = Date.now();
     const newContacts: Contact[] = [];
+    const contactMap = new Map<string, Contact>();
+
+    for (const c of currentContacts) {
+      const s = phoneSuffix(c.phone);
+      if (s) contactMap.set(s, c);
+    }
 
     for (const raw of rawList) {
       if (!raw.phone) continue;
       const cleanPhone = raw.phone.trim();
-      const exists =
-        currentContacts.some((c) => phonesMatch(c.phone, cleanPhone)) ||
-        newContacts.some((c) => phonesMatch(c.phone, cleanPhone));
-      if (!exists) {
+      const s = phoneSuffix(cleanPhone);
+      if (!s) continue;
+
+      const rawName = (raw.name || '').trim();
+      const hasRealName =
+        rawName.length > 0 &&
+        normalizeDigits(rawName) !== normalizeDigits(cleanPhone);
+      const resolvedName = hasRealName ? rawName : cleanPhone;
+
+      const existing = contactMap.get(s);
+      if (existing) {
+        // If existing contact was saved without a real name (e.g. phone number as name), update it with real name
+        const existingHasNoRealName =
+          !existing.name ||
+          normalizeDigits(existing.name) === normalizeDigits(existing.phone) ||
+          existing.name === 'Unknown' ||
+          existing.name === 'Device Contact';
+
+        if (existingHasNoRealName && hasRealName) {
+          const updated: Contact = {
+            ...existing,
+            name: resolvedName,
+            updatedAt: now,
+          };
+          contactMap.set(s, updated);
+          void persistContact(updated);
+        }
+      } else {
         const contact: Contact = {
           id: makeId('contact'),
-          name: (raw.name || cleanPhone).trim(),
+          name: resolvedName,
           phone: cleanPhone,
           tags: ['Phone Contact'],
           createdAt: now,
           updatedAt: now,
         };
+        contactMap.set(s, contact);
         newContacts.push(contact);
         void persistContact(contact);
         importedCount++;
       }
     }
 
-    if (newContacts.length > 0) {
+    if (newContacts.length > 0 || contactMap.size !== currentContacts.length) {
+      const mergedContacts = Array.from(contactMap.values()).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
       set((state) => ({
-        contacts: [...newContacts, ...state.contacts].sort((a, b) =>
-          a.name.localeCompare(b.name),
-        ),
+        contacts: mergedContacts,
+        callLogs: mergeCallLogs(state.savedCallLogs, [], mergedContacts),
       }));
     }
 

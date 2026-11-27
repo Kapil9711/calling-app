@@ -53,7 +53,7 @@ export type PermissionStatusMap = {
   CALL_PHONE: boolean;
   READ_PHONE_STATE: boolean;
   READ_CALL_LOG: boolean;
-  READ_CONTACTS?: boolean;
+  READ_CONTACTS: boolean;
   RECORD_AUDIO: boolean;
   POST_NOTIFICATIONS: boolean;
   SYSTEM_ALERT_WINDOW: boolean;
@@ -118,6 +118,7 @@ export const CallManager = {
         CALL_PHONE: true,
         READ_PHONE_STATE: true,
         READ_CALL_LOG: true,
+        READ_CONTACTS: true,
         RECORD_AUDIO: true,
         POST_NOTIFICATIONS: true,
         SYSTEM_ALERT_WINDOW: true,
@@ -129,6 +130,7 @@ export const CallManager = {
         CALL_PHONE: Boolean(raw.CALL_PHONE),
         READ_PHONE_STATE: Boolean(raw.READ_PHONE_STATE),
         READ_CALL_LOG: Boolean(raw.READ_CALL_LOG),
+        READ_CONTACTS: Boolean(raw.READ_CONTACTS),
         RECORD_AUDIO: Boolean(raw.RECORD_AUDIO),
         POST_NOTIFICATIONS: Boolean(raw.POST_NOTIFICATIONS),
         SYSTEM_ALERT_WINDOW:
@@ -139,6 +141,7 @@ export const CallManager = {
         CALL_PHONE: true,
         READ_PHONE_STATE: true,
         READ_CALL_LOG: true,
+        READ_CONTACTS: true,
         RECORD_AUDIO: true,
         POST_NOTIFICATIONS: true,
         SYSTEM_ALERT_WINDOW: true,

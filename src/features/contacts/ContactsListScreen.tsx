@@ -60,17 +60,30 @@ export function ContactsListScreen({
     return () => clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    // Auto-import on screen load if contacts are not populated yet
+    if (contacts.length === 0) {
+      void importDeviceContacts(1000);
+    }
+  }, []);
+
   const handleImportContacts = async () => {
     if (importing) return;
     try {
       setImporting(true);
+      if (Platform.OS === 'android') {
+        const has = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+        if (!has) {
+          await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+        }
+      }
       const result = await importDeviceContacts(1000);
       Alert.alert(
         'Import Complete',
         result.imported > 0
           ? `Successfully imported ${result.imported} contact(s) from your phone.`
           : result.total > 0
-          ? `All ${result.total} contact(s) from your phone are already imported.`
+          ? `All ${result.total} contact(s) from your phone are already synced.`
           : 'No contacts found to import.',
       );
     } catch (err: any) {

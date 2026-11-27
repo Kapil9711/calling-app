@@ -491,6 +491,7 @@ export function DialerScreen({
           flex: 1,
           minWidth: 0,
           justifyContent: "center",
+          alignItems: "center",
         },
         modalLineLabel: {
           ...typo.labelSm,
